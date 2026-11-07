@@ -20,6 +20,7 @@ public sealed class AppSettings
     public string DefaultSourceFolder { get; set; } = string.Empty;
     public string DefaultDestinationFolder { get; set; } = string.Empty;
     public bool RememberLastFolders { get; set; } = true;
+    public string LastBrowserFolder { get; set; } = string.Empty;
 
     // Conversion & audio defaults
     public int DefaultDitherProfileId { get; set; } = 6;
@@ -82,24 +83,7 @@ public static class ThemeManager
                 // 3. Fallback to AppData (e.g. Program Files installation without write rights)
                 IsPortableMode = false;
                 string kultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KuLT");
-                string kultSettings = Path.Combine(kultDir, "settings.json");
-
-                // Seamless migration from legacy KLT AppData folder if it exists
-                if (!File.Exists(kultSettings))
-                {
-                    string legacyKltSettings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KLT", "settings.json");
-                    if (File.Exists(legacyKltSettings))
-                    {
-                        try
-                        {
-                            Directory.CreateDirectory(kultDir);
-                            File.Copy(legacyKltSettings, kultSettings, overwrite: false);
-                        }
-                        catch { }
-                    }
-                }
-
-                return kultSettings;
+                return Path.Combine(kultDir, "settings.json");
             }
         }
     }

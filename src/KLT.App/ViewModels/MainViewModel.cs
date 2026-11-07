@@ -109,9 +109,20 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        string testFolder = @"C:\Dev\AI-Workspaces\REA\innkx\Kontakt_files";
-        string startPath = Directory.Exists(testFolder) ? testFolder : string.Empty;
+        var settings = ThemeManager.LoadSettings();
+        string startPath = string.Empty;
 
+        // If a default source folder is configured and valid, use it
+        if (!string.IsNullOrWhiteSpace(settings.DefaultSourceFolder) && Directory.Exists(settings.DefaultSourceFolder))
+        {
+            startPath = settings.DefaultSourceFolder;
+        }
+        else if (settings.RememberLastFolders && !string.IsNullOrWhiteSpace(settings.LastBrowserFolder) && (Directory.Exists(settings.LastBrowserFolder) || File.Exists(settings.LastBrowserFolder)))
+        {
+            startPath = settings.LastBrowserFolder;
+        }
+
+        // Clean default: navigates to "This PC" (drives list) when startPath is empty
         await Explorer.InitializeAsync(startPath);
     }
 
@@ -823,21 +834,7 @@ public partial class MainViewModel : ObservableObject
         };
 
         var settings = ThemeManager.LoadSettings();
-        List<string> pathsToLoad;
-
-        if (settings.QuickAccessPaths != null)
-        {
-            pathsToLoad = settings.QuickAccessPaths;
-        }
-        else
-        {
-            // Initial default folders on first launch only
-            pathsToLoad = new List<string>();
-            string testSamples = @"C:\Dev\AI-Workspaces\REA\innkx\Kontakt_files";
-            if (Directory.Exists(testSamples)) pathsToLoad.Add(testSamples);
-            string kltFolder = @"C:\Dev\AI-Workspaces\KLT";
-            if (Directory.Exists(kltFolder)) pathsToLoad.Add(kltFolder);
-        }
+        List<string> pathsToLoad = settings.QuickAccessPaths ?? new List<string>();
 
         foreach (var p in pathsToLoad)
         {

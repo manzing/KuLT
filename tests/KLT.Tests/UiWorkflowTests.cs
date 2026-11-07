@@ -514,4 +514,34 @@ public class UiWorkflowTests
             if (File.Exists(testFile)) File.Delete(testFile);
         }
     }
+
+    [Fact]
+    public async Task MainViewModel_InitialLaunch_QuickAccessIsEmptyAndStartsOnThisPc()
+    {
+        string tempSettings = Path.Combine(Path.GetTempPath(), $"KuLT_FreshSettings_{Guid.NewGuid():N}.json");
+        ThemeManager.CustomSettingsFilePath = tempSettings;
+
+        try
+        {
+            // Fresh settings file does not exist initially
+            if (File.Exists(tempSettings)) File.Delete(tempSettings);
+
+            var vm = new MainViewModel();
+
+            // Quick access node must be empty on fresh start
+            var qaNode = vm.NavigationNodes.FirstOrDefault(n => n.IsQuickAccessGroup);
+            Assert.NotNull(qaNode);
+            Assert.Empty(qaNode.Children);
+
+            await vm.InitializeAsync();
+
+            // Explorer location should be empty (representing "This PC" / drives)
+            Assert.True(string.IsNullOrEmpty(vm.Explorer.CurrentLocation.DiskPath));
+        }
+        finally
+        {
+            ThemeManager.CustomSettingsFilePath = string.Empty;
+            if (File.Exists(tempSettings)) File.Delete(tempSettings);
+        }
+    }
 }

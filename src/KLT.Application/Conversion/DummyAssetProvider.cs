@@ -43,8 +43,7 @@ public static class DummyAssetProvider
         string[] probes =
         [
             Path.Combine(baseDir, "dummy", fileName),
-            Path.Combine(baseDir, fileName),
-            Path.Combine(@"C:\Dev\AI-Workspaces\Lite_Converter-YDL_4.0-dev\tools\dummy", fileName)
+            Path.Combine(baseDir, fileName)
         ];
 
         foreach (var p in probes)

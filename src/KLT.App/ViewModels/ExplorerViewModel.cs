@@ -82,6 +82,21 @@ public partial class ExplorerViewModel : ObservableObject
     {
         UpdateNavigationState();
         await LoadItemsAsync();
+
+        try
+        {
+            var diskPath = _explorerService.CurrentLocation.DiskPath;
+            if (!string.IsNullOrEmpty(diskPath) && (Directory.Exists(diskPath) || File.Exists(diskPath)))
+            {
+                var settings = KLT.App.Themes.ThemeManager.LoadSettings();
+                if (settings.RememberLastFolders && settings.LastBrowserFolder != diskPath)
+                {
+                    settings.LastBrowserFolder = diskPath;
+                    KLT.App.Themes.ThemeManager.SaveSettings(settings);
+                }
+            }
+        }
+        catch { }
     }
 
     public async Task InitializeAsync(string? initialPath = null)
