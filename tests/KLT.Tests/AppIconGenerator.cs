@@ -12,7 +12,7 @@ using Xunit;
 
 public class AppIconGenerator
 {
-    [Fact]
+    [Fact(Skip = "Manual icon generator utility")]
     public void GenerateApplicationIconFile()
     {
         string? projectRoot = FindProjectRoot();

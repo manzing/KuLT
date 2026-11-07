@@ -256,7 +256,9 @@
                               SelectionChanged="ExplorerGrid_SelectionChanged"
                               MouseDoubleClick="ExplorerGrid_MouseDoubleClick"
                               PreviewMouseLeftButtonDown="ExplorerGrid_PreviewMouseLeftButtonDown"
+                              PreviewMouseLeftButtonUp="ExplorerGrid_PreviewMouseLeftButtonUp"
                               MouseMove="ExplorerGrid_MouseMove"
+                              IsReadOnly="True"
                               Style="{StaticResource ModernDataGrid}">
 
                         <!-- Row Context Menu -->

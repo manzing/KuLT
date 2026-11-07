@@ -28,7 +28,7 @@ Featuring a clean studio interface inspired by the Kontakt hardware design langu
 - **Audio Converter & Exporter**: Batch transcode between `NCW`, `WAV`, and `FLAC` with 64-bit studio-grade dithering.
 - **NICNT & Wallpaper Generator**: Generate authentic library configuration files with real-time SNPID anti-collision checking and minimalist 800×200 wallpaper rendering.
 - **NICNT & XML Editor**: Inspect and edit `ProductHints` XML definitions directly or in external text editors.
-- **Key Database Updater**: Update encryption keys and library identifiers for broader `.nkx` compatibility.
+- **Key Database Updater**: Update keys and library identifiers for broader `.nkx` compatibility.
 
 ### 5. Built-in Audio Player
 - **Direct Preview**: Audition audio files (`NCW`, `WAV`, `FLAC`, `MP3`) directly from disk or from within `.nkx` monoliths without prior extraction.
@@ -49,3 +49,4 @@ Featuring a clean studio interface inspired by the Kontakt hardware design langu
 KuLT relies on the following core tools:
 - [NKXTool](https://github.com/manzing/NKXTool) — Monolith unpacking, packing, and container analysis.
 - [conNCW-NG](https://github.com/manzing/conNCW-NG) — Next-generation NCW transcoding and audio processing pipeline.
+- [ReSampler DLL](https://github.com/manzing/ReSampler) — DLL version of **ReSampler** by jniemann66 https://github.com/jniemann66/ReSampler

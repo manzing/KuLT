@@ -27,12 +27,32 @@ public sealed class AudioPlayerService
         return new SignatureStore([]);
     });
 
+    private static readonly string CacheDirectory = Path.Combine(Path.GetTempPath(), "KuLT_AudioPreview");
+    private static readonly string LegacyCacheDirectory = Path.Combine(Path.GetTempPath(), "KLT_AudioPreview");
     private readonly string _cacheDirectory;
     private int _fileToggleIndex;
 
+    public static void CleanPreviewCache()
+    {
+        DeleteDirectorySafe(CacheDirectory);
+        DeleteDirectorySafe(LegacyCacheDirectory);
+    }
+
+    private static void DeleteDirectorySafe(string dir)
+    {
+        try
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+        catch { }
+    }
+
     public AudioPlayerService()
     {
-        _cacheDirectory = Path.Combine(Path.GetTempPath(), "KLT_AudioPreview");
+        _cacheDirectory = CacheDirectory;
         try
         {
             if (!Directory.Exists(_cacheDirectory))

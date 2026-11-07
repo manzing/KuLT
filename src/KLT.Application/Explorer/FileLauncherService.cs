@@ -9,7 +9,26 @@ using System.Threading.Tasks;
 
 public sealed class FileLauncherService
 {
-    private static readonly string PreviewRoot = Path.Combine(Path.GetTempPath(), "KLT", "ExternalPreview");
+    private static readonly string PreviewRoot = Path.Combine(Path.GetTempPath(), "KuLT", "ExternalPreview");
+    private static readonly string LegacyPreviewRoot = Path.Combine(Path.GetTempPath(), "KLT", "ExternalPreview");
+
+    public static void CleanExternalPreviewCache()
+    {
+        DeleteDirectorySafe(PreviewRoot);
+        DeleteDirectorySafe(LegacyPreviewRoot);
+    }
+
+    private static void DeleteDirectorySafe(string dir)
+    {
+        try
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+        catch { }
+    }
 
     public static async Task<string> EnsureLocalFileAsync(ExplorerItem item, ExplorerService explorerService, CancellationToken ct = default)
     {

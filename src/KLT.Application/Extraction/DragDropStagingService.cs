@@ -6,15 +6,59 @@ using NKXTool.Core.Common;
 
 public sealed class DragDropStagingService
 {
-    private static readonly string RootStagingFolder = Path.Combine(Path.GetTempPath(), "KLT", "DragDrop");
+    private static readonly string RootStagingFolder = Path.Combine(Path.GetTempPath(), "KuLT", "DragDrop");
+    private static readonly string LegacyRootStagingFolder = Path.Combine(Path.GetTempPath(), "KLT", "DragDrop");
 
-    public static void CleanStagingOnStartup()
+    public static void CleanStaging()
+    {
+        DeleteDirectorySafe(RootStagingFolder);
+        DeleteDirectorySafe(LegacyRootStagingFolder);
+
+        // Also clean root parent directories if empty
+        TryDeleteEmptyDirectory(Path.Combine(Path.GetTempPath(), "KuLT"));
+        TryDeleteEmptyDirectory(Path.Combine(Path.GetTempPath(), "KLT"));
+    }
+
+    public static void CleanStagingOnStartup() => CleanStaging();
+    public static void CleanStagingOnExit() => CleanStaging();
+
+    private static void DeleteDirectorySafe(string dir)
     {
         try
         {
-            if (Directory.Exists(RootStagingFolder))
+            if (Directory.Exists(dir))
             {
-                Directory.Delete(RootStagingFolder, recursive: true);
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+        catch
+        {
+            try
+            {
+                if (Directory.Exists(dir))
+                {
+                    foreach (var file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                    {
+                        try { File.Delete(file); } catch { }
+                    }
+                    foreach (var sub in Directory.GetDirectories(dir, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length))
+                    {
+                        try { Directory.Delete(sub, false); } catch { }
+                    }
+                    try { Directory.Delete(dir, false); } catch { }
+                }
+            }
+            catch { }
+        }
+    }
+
+    private static void TryDeleteEmptyDirectory(string dir)
+    {
+        try
+        {
+            if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+            {
+                Directory.Delete(dir, false);
             }
         }
         catch { }

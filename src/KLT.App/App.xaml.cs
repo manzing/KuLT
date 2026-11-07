@@ -27,7 +27,12 @@ public partial class App : System.Windows.Application
         }
         catch { }
 
-        KLT.Application.Extraction.DragDropStagingService.CleanStagingOnStartup();
+        CleanAllTemporaryData();
+
+        AppDomain.CurrentDomain.ProcessExit += (s, args) =>
+        {
+            CleanAllTemporaryData();
+        };
 
         AppDomain.CurrentDomain.UnhandledException += (s, args) =>
         {
@@ -38,6 +43,33 @@ public partial class App : System.Windows.Application
         {
             LogCrash("DispatcherUnhandledException", args.Exception);
         };
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        CleanAllTemporaryData();
+        base.OnExit(e);
+    }
+
+    private static void CleanAllTemporaryData()
+    {
+        try
+        {
+            KLT.Application.Extraction.DragDropStagingService.CleanStaging();
+        }
+        catch { }
+
+        try
+        {
+            KLT.Application.Explorer.FileLauncherService.CleanExternalPreviewCache();
+        }
+        catch { }
+
+        try
+        {
+            KLT.Application.Audio.AudioPlayerService.CleanPreviewCache();
+        }
+        catch { }
     }
 
     private static void LogCrash(string source, Exception? ex)

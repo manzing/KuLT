@@ -18,6 +18,7 @@ public partial class BrowserView : UserControl
     private MainViewModel? ViewModel => DataContext as MainViewModel;
     private Point _dragStartPoint;
     private bool _isDragging;
+    private ExplorerItem? _deferredSingleSelectCandidate;
 
     public BrowserView()
     {
@@ -281,6 +282,42 @@ public partial class BrowserView : UserControl
     {
         _dragStartPoint = e.GetPosition(null);
         _isDragging = false;
+        _deferredSingleSelectCandidate = null;
+
+        if (sender is DataGrid grid && e.OriginalSource is DependencyObject source)
+        {
+            var row = FindVisualParent<DataGridRow>(source);
+            if (row != null && row.Item is ExplorerItem clickedItem)
+            {
+                bool hasModifiers = (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0;
+                // If clicking without modifiers on an item that is ALREADY part of a multi-selection,
+                // do NOT collapse the selection on mouse down.
+                // Defer the single-selection to MouseUp, so if the user starts dragging, the whole selection is dragged!
+                if (e.ClickCount == 1 && !hasModifiers && grid.SelectedItems.Contains(clickedItem) && grid.SelectedItems.Count > 1)
+                {
+                    _deferredSingleSelectCandidate = clickedItem;
+                    grid.Focus();
+                    e.Handled = true;
+                }
+            }
+        }
+    }
+
+    private void ExplorerGrid_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_deferredSingleSelectCandidate != null && !_isDragging)
+        {
+            var itemToSelect = _deferredSingleSelectCandidate;
+            _deferredSingleSelectCandidate = null;
+
+            if (sender is DataGrid grid)
+            {
+                grid.SelectedItems.Clear();
+                grid.SelectedItem = itemToSelect;
+                ViewModel?.Explorer.OnSelectionChanged(new List<ExplorerItem> { itemToSelect });
+            }
+        }
+        _deferredSingleSelectCandidate = null;
     }
 
     private void ExplorerGrid_MouseMove(object sender, MouseEventArgs e)
@@ -295,6 +332,7 @@ public partial class BrowserView : UserControl
             Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
         {
             _isDragging = true;
+            _deferredSingleSelectCandidate = null;
             try
             {
                 InitiateDragOut();
@@ -312,7 +350,11 @@ public partial class BrowserView : UserControl
 
         bool isInsideArchive = NavigationLocation.IsArchiveFilePath(ViewModel.Explorer.CurrentLocation.DiskPath);
 
-        var selectedItems = ViewModel.Explorer.SelectedItems.ToList();
+        var selectedItems = ExplorerGrid.SelectedItems.Cast<ExplorerItem>().ToList();
+        if (selectedItems.Count == 0 && ViewModel.Explorer.SelectedItems.Count > 0)
+        {
+            selectedItems = ViewModel.Explorer.SelectedItems.ToList();
+        }
         if (selectedItems.Count == 0 && ExplorerGrid.SelectedItem is ExplorerItem single)
         {
             selectedItems.Add(single);

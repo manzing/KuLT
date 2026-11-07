@@ -239,4 +239,20 @@ public class ExtractionAndTaskQueueTests
             if (Directory.Exists(tempOut)) Directory.Delete(tempOut, true);
         }
     }
+
+    [Fact]
+    public void DragDropStaging_CreationAndExitCleanup_DeletesStagingDirectory()
+    {
+        string session = DragDropStagingService.CreateSessionFolder();
+        Assert.True(Directory.Exists(session));
+
+        string dummyFile = Path.Combine(session, "test.txt");
+        File.WriteAllText(dummyFile, "KuLT staging test");
+        Assert.True(File.Exists(dummyFile));
+
+        // Call exit cleanup
+        DragDropStagingService.CleanStagingOnExit();
+
+        Assert.False(Directory.Exists(session));
+    }
 }
