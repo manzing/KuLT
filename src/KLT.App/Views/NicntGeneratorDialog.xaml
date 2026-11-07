@@ -1,0 +1,180 @@
+<Window x:Class="KLT.App.Views.NicntGeneratorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="NICNT &amp; Wallpaper Generator — KuLT"
+        Height="765" Width="750" MinHeight="720" MinWidth="680"
+        Icon="pack://application:,,,/KuLT;component/Resources/app.ico"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource BackgroundBrush}">
+
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
+            <StackPanel>
+                <!-- 0: HEADER -->
+                <Border Margin="0,0,0,16">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <Path Data="{StaticResource GeomNicntArchive}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_Title}" FontSize="18" FontWeight="Black" Foreground="{StaticResource TextPrimaryBrush}"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_Sub}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 1: TARGET LIBRARY DIRECTORY -->
+                <Border Style="{StaticResource InspectorCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_TargetSection}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="130" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtTargetDir" Style="{StaticResource ModernSearchTextBoxStyle}" Margin="0,0,8,0" VerticalContentAlignment="Center" TextChanged="TxtTargetDir_TextChanged"/>
+                            <Button Grid.Column="1" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Common_BrowseFolder}" Click="BrowseTargetDir_Click" Background="{DynamicResource SurfaceElevatedBrush}"/>
+                        </Grid>
+
+                        <!-- Live NKI Scan & AuthSystem Detection Panel -->
+                        <Border x:Name="PnlNkiScanStatus" CornerRadius="4" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="10,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse x:Name="DotScanStatus" Width="7" Height="7" Fill="{DynamicResource TextMutedBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtScanStatus" Text="Sélectionnez un dossier pour détecter automatiquement la version Kontakt." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <ComboBox Grid.Column="1" x:Name="CmbAuthMode" Width="175" Margin="10,0,0,0" SelectionChanged="CmbAuthMode_SelectionChanged">
+                                    <ComboBoxItem Content="Auto (selon .nki)" IsSelected="True" Tag="Auto"/>
+                                    <ComboBoxItem Content="RAS3 (Kontakt 7/8)" Tag="RAS3"/>
+                                    <ComboBoxItem Content="RAS2 (Kontakt &lt; 7)" Tag="RAS2"/>
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2: METADATA FIELDS -->
+                <Border Style="{StaticResource InspectorCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_MetaSection}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10"/>
+
+                        <!-- Library Name -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_LibName}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBox x:Name="TxtLibName" Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" VerticalContentAlignment="Center" TextChanged="TxtLibName_TextChanged"/>
+                        </Grid>
+
+                        <!-- Company / Author -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_Company}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBox x:Name="TxtCompany" Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" Text="Custom Library" VerticalContentAlignment="Center"/>
+                        </Grid>
+
+                        <!-- SNPID (3-chars) with Randomize button & Live Anti-Collision Status -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_Snpid}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBox x:Name="TxtSnpid" Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" MaxLength="3" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" FontWeight="Bold" TextChanged="TxtSnpid_TextChanged"/>
+                            <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Tool_NicntGen_SnpidBtn}" Click="RandomizeSnpid_Click" Margin="8,0,8,0" Background="{DynamicResource SurfaceElevatedBrush}" Padding="10,4"/>
+                            <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtSnpidStatus" Text="" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TxtSnpidHelp" Text="{DynamicResource Loc_Tool_NicntGen_SnpidHelp}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10.5"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Registry Key -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_RegKey}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBox x:Name="TxtRegKey" Style="{StaticResource ModernSearchTextBoxStyle}" VerticalContentAlignment="Center" TextChanged="TxtRegKey_TextChanged"/>
+                                <TextBlock x:Name="TxtRegKeyStatus" Text="" FontSize="11" Margin="0,2,0,0" Visibility="Collapsed" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- NICNT File Name (Configurable with default tracking Library Name) -->
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_FileName}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <Grid Grid.Column="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtNicntFileName" Style="{StaticResource ModernSearchTextBoxStyle}" VerticalContentAlignment="Center" TextChanged="TxtNicntFileName_TextChanged"/>
+                                <TextBlock Grid.Column="1" Text=".nicnt" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold"/>
+                            </Grid>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3: WALLPAPER BANNER -->
+                <Border Style="{StaticResource InspectorCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NicntGen_BannerSection}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10"/>
+
+                        <RadioButton x:Name="RbAutoWallpaper" Content="{DynamicResource Loc_Tool_NicntGen_BannerAuto}" IsChecked="True" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                        <RadioButton x:Name="RbCustomWallpaper" Content="{DynamicResource Loc_Tool_NicntGen_BannerCustom}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+
+                        <Grid Margin="24,0,0,0" IsEnabled="{Binding IsChecked, ElementName=RbCustomWallpaper}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="130" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtCustomImage" Style="{StaticResource ModernSearchTextBoxStyle}" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                            <Button Grid.Column="1" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Common_BrowseFile}" Click="BrowseCustomImage_Click" Background="{DynamicResource SurfaceElevatedBrush}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- FIXED FOOTER -->
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,8,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="TxtValidation" Text="" Foreground="{DynamicResource ErrorBrush}" VerticalAlignment="Center" FontSize="12"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Common_Cancel}" Click="Cancel_Click" Margin="0,0,10,0" Padding="14,8"/>
+                    <Button Style="{StaticResource PrimaryAccentButtonStyle}" Content="{DynamicResource Loc_Tool_NicntGen_GenerateBtn}" Click="Generate_Click" Padding="18,8" FontWeight="Bold"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

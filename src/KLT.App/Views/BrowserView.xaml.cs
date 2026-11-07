@@ -1,0 +1,463 @@
+namespace KLT.App.Views;
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using KLT.App.ViewModels;
+using KLT.Application.Explorer;
+using KLT.Application.Extraction;
+
+public partial class BrowserView : UserControl
+{
+    private MainViewModel? ViewModel => DataContext as MainViewModel;
+    private Point _dragStartPoint;
+    private bool _isDragging;
+
+    public BrowserView()
+    {
+        InitializeComponent();
+    }
+
+    private void ExplorerGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ViewModel != null && sender is DataGrid grid)
+        {
+            var selected = grid.SelectedItems.Cast<ExplorerItem>().ToList();
+            ViewModel.Explorer.OnSelectionChanged(selected);
+        }
+    }
+
+    private void ExplorerGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (ViewModel != null && sender is DataGrid grid && grid.SelectedItem is ExplorerItem item)
+        {
+            _ = ViewModel.Explorer.OpenItem(item);
+        }
+    }
+
+    private void ContextMenu_PlayAudio_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null && ExplorerGrid.SelectedItem is ExplorerItem item)
+        {
+            if (item.Kind == ItemKind.AudioFile)
+            {
+                _ = ViewModel.AudioPlayer.PlayAudioItemAsync(item, ViewModel.Explorer.Service);
+            }
+        }
+    }
+
+    private void BrowserView_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Space && ViewModel != null)
+        {
+            // If focused on an editable text element, allow normal space typing
+            if (e.OriginalSource is TextBox) return;
+
+            // 1. If an audio file is selected in the explorer grid
+            if (ExplorerGrid.SelectedItem is ExplorerItem item && item.Kind == ItemKind.AudioFile)
+            {
+                e.Handled = true;
+
+                if (ViewModel.AudioPlayer.CurrentItem == item && (ViewModel.AudioPlayer.IsPlaying || ViewModel.AudioPlayer.IsPaused))
+                {
+                    ViewModel.AudioPlayer.TogglePlay();
+                }
+                else
+                {
+                    _ = ViewModel.AudioPlayer.PlayAudioItemAsync(item, ViewModel.Explorer.Service);
+                }
+                return;
+            }
+
+            // 2. Or if an audio track is already loaded in the player
+            if (ViewModel.AudioPlayer.IsVisible && ViewModel.AudioPlayer.CurrentItem != null)
+            {
+                e.Handled = true;
+                ViewModel.AudioPlayer.TogglePlay();
+                return;
+            }
+        }
+    }
+
+    private void AudioTimelineSlider_DragStarted(object sender, DragStartedEventArgs e)
+    {
+        ViewModel?.AudioPlayer.OnSeekStart();
+    }
+
+    private void AudioTimelineSlider_DragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        if (sender is Slider slider && ViewModel != null)
+        {
+            ViewModel.AudioPlayer.OnSeekEnd(slider.Value);
+        }
+    }
+
+    private void AudioTimelineSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Slider slider && ViewModel != null)
+        {
+            var originalSource = e.OriginalSource as DependencyObject;
+            bool isThumb = originalSource != null && FindVisualParent<Thumb>(originalSource) != null;
+
+            if (isThumb)
+            {
+                // User clicked directly on the thumb: let native WPF thumb dragging handle it
+                ViewModel.AudioPlayer.OnSeekStart();
+            }
+            else
+            {
+                // User clicked on the track: jump directly and instantly to the clicked location
+                double targetSeconds;
+                if (slider.Template.FindName("PART_Track", slider) is Track track)
+                {
+                    targetSeconds = track.ValueFromPoint(e.GetPosition(track));
+                }
+                else if (slider.ActualWidth > 0)
+                {
+                    Point clickPoint = e.GetPosition(slider);
+                    double ratio = Math.Clamp(clickPoint.X / slider.ActualWidth, 0.0, 1.0);
+                    targetSeconds = slider.Minimum + ratio * (slider.Maximum - slider.Minimum);
+                }
+                else
+                {
+                    return;
+                }
+
+                targetSeconds = Math.Clamp(targetSeconds, slider.Minimum, slider.Maximum);
+                slider.Value = targetSeconds;
+                ViewModel.AudioPlayer.OnSeekStart();
+                ViewModel.AudioPlayer.OnSeekEnd(targetSeconds);
+                e.Handled = true; // Prevent RepeatButton from doing mini incremental page steps
+            }
+        }
+    }
+
+    private void AudioTimelineSlider_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is Slider slider && ViewModel != null)
+        {
+            ViewModel.AudioPlayer.OnSeekEnd(slider.Value);
+        }
+    }
+
+    private static T? FindVisualParent<T>(DependencyObject? child) where T : DependencyObject
+    {
+        while (child != null)
+        {
+            if (child is T parent)
+                return parent;
+            child = child is Visual ? VisualTreeHelper.GetParent(child) : LogicalTreeHelper.GetParent(child);
+        }
+        return null;
+    }
+
+    private void NavigationTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (ViewModel != null && e.NewValue is NavigationNode node)
+        {
+            ViewModel.Explorer.Navigate(node.Location);
+        }
+    }
+
+    private void Breadcrumb_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null && sender is Button btn && btn.Tag is NavigationLocation loc)
+        {
+            ViewModel.Explorer.Navigate(loc);
+        }
+    }
+
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.Explorer.SearchFilter = string.Empty;
+        }
+    }
+
+    private void ContextMenu_Open_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null && ExplorerGrid.SelectedItem is ExplorerItem item)
+        {
+            _ = ViewModel.Explorer.OpenItem(item);
+        }
+    }
+
+    private void ContextMenu_OpenDefault_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null && ExplorerGrid.SelectedItem is ExplorerItem item)
+        {
+            _ = ViewModel.Explorer.OpenFileDefault(item);
+        }
+    }
+
+    private void ContextMenu_OpenWith_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null && ExplorerGrid.SelectedItem is ExplorerItem item)
+        {
+            _ = ViewModel.Explorer.OpenFileWith(item);
+        }
+    }
+
+    private void ContextMenu_OpenFileLocation_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null && ExplorerGrid.SelectedItem is ExplorerItem item)
+        {
+            ViewModel.Explorer.OpenContainingFolder(item);
+        }
+    }
+
+    private void ContextMenu_PinToQuickAccess_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null && ExplorerGrid.SelectedItem is ExplorerItem item)
+        {
+            string targetPath = item.IsVirtual ? (item.ContainerPath ?? "") : item.FullPath;
+            if (Directory.Exists(targetPath))
+            {
+                ViewModel.PinToQuickAccess(targetPath);
+            }
+            else if (File.Exists(targetPath))
+            {
+                string? dir = Path.GetDirectoryName(targetPath);
+                if (!string.IsNullOrEmpty(dir))
+                    ViewModel.PinToQuickAccess(dir);
+            }
+        }
+    }
+
+    private void ContextMenu_UnpinFromQuickAccess_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel != null && ExplorerGrid.SelectedItem is ExplorerItem item)
+        {
+            string targetPath = item.IsVirtual ? (item.ContainerPath ?? "") : item.FullPath;
+            ViewModel.UnpinFromQuickAccess(targetPath);
+        }
+    }
+
+    private void ContextMenu_TreePinToQuickAccess_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.DataContext is NavigationNode node)
+        {
+            ViewModel?.PinToQuickAccess(node.Location.DiskPath);
+        }
+    }
+
+    private void ContextMenu_TreeUnpinFromQuickAccess_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.DataContext is NavigationNode node)
+        {
+            ViewModel?.UnpinFromQuickAccess(node);
+        }
+    }
+
+    private void NavigationTree_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Delete && NavigationTree.SelectedItem is NavigationNode node && node.IsQuickAccessItem)
+        {
+            ViewModel?.UnpinFromQuickAccess(node);
+            e.Handled = true;
+        }
+    }
+
+    private void ContextMenu_CopyPath_Click(object sender, RoutedEventArgs e)
+    {
+        if (ExplorerGrid.SelectedItem is ExplorerItem item)
+        {
+            try
+            {
+                Clipboard.SetText(item.FullPath);
+            }
+            catch { }
+        }
+    }
+
+    private void ExplorerGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragStartPoint = e.GetPosition(null);
+        _isDragging = false;
+    }
+
+    private void ExplorerGrid_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _isDragging || ViewModel == null)
+            return;
+
+        Point currentPos = e.GetPosition(null);
+        Vector diff = _dragStartPoint - currentPos;
+
+        if (Math.Abs(diff.X) > SystemParameters.MinimumHorizontalDragDistance ||
+            Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance)
+        {
+            _isDragging = true;
+            try
+            {
+                InitiateDragOut();
+            }
+            finally
+            {
+                _isDragging = false;
+            }
+        }
+    }
+
+    private void InitiateDragOut()
+    {
+        if (ViewModel == null) return;
+
+        bool isInsideArchive = NavigationLocation.IsArchiveFilePath(ViewModel.Explorer.CurrentLocation.DiskPath);
+
+        var selectedItems = ViewModel.Explorer.SelectedItems.ToList();
+        if (selectedItems.Count == 0 && ExplorerGrid.SelectedItem is ExplorerItem single)
+        {
+            selectedItems.Add(single);
+        }
+
+        if (selectedItems.Count == 0) return;
+
+        if (isInsideArchive)
+        {
+            string archivePath = ViewModel.Explorer.CurrentLocation.DiskPath;
+            if (!File.Exists(archivePath)) return;
+
+            var relativePaths = selectedItems
+                .Select(i => i.VirtualPath)
+                .Where(p => !string.IsNullOrEmpty(p))
+                .ToList();
+
+            if (relativePaths.Count == 0) return;
+
+            string sessionDir = DragDropStagingService.CreateSessionFolder();
+            List<string> stagedPaths;
+
+            Mouse.OverrideCursor = Cursors.Wait;
+            try
+            {
+                stagedPaths = Task.Run(() => DragDropStagingService.StageInternalEntriesAsync(archivePath, relativePaths, sessionDir)).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                ViewModel.StatusText = $"Drag-out extraction error: {ex.Message}";
+                return;
+            }
+            finally
+            {
+                Mouse.OverrideCursor = null;
+            }
+
+            if (stagedPaths.Count > 0)
+            {
+                var data = new DataObject(DataFormats.FileDrop, stagedPaths.ToArray());
+                DragDrop.DoDragDrop(ExplorerGrid, data, DragDropEffects.Copy);
+            }
+        }
+        else
+        {
+            // Disk files/folders drag: pass existing filesystem paths
+            var paths = selectedItems
+                .Select(i => i.FullPath)
+                .Where(p => File.Exists(p) || Directory.Exists(p))
+                .ToArray();
+
+            if (paths.Length > 0)
+            {
+                var data = new DataObject(DataFormats.FileDrop, paths);
+                DragDrop.DoDragDrop(ExplorerGrid, data, DragDropEffects.Copy);
+            }
+        }
+    }
+
+    private void ExplorerBorder_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effects = DragDropEffects.Copy;
+        }
+        else
+        {
+            e.Effects = DragDropEffects.None;
+        }
+        e.Handled = true;
+    }
+
+    private void ExplorerBorder_Drop(object sender, DragEventArgs e)
+    {
+        if (ViewModel == null || !e.Data.GetDataPresent(DataFormats.FileDrop))
+            return;
+
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+        {
+            if (files.Length == 1)
+            {
+                string target = files[0];
+                if (Directory.Exists(target))
+                {
+                    ViewModel.Explorer.Navigate(new NavigationLocation { DiskPath = target });
+                }
+                else if (NavigationLocation.IsArchiveFilePath(target))
+                {
+                    ViewModel.Explorer.Navigate(new NavigationLocation { DiskPath = target, VirtualSubPath = string.Empty });
+                }
+                else if (File.Exists(target))
+                {
+                    string? dir = Path.GetDirectoryName(target);
+                    if (!string.IsNullOrEmpty(dir))
+                    {
+                        ViewModel.Explorer.Navigate(new NavigationLocation { DiskPath = dir });
+                    }
+                }
+            }
+            else
+            {
+                // Multiple dropped files: check if they are archives
+                var droppedArchives = files.Where(NavigationLocation.IsArchiveFilePath).ToList();
+                if (droppedArchives.Count > 0)
+                {
+                    // Open extraction dialog for the dropped archives
+                    var dialog = new ExtractArchivesDialog(droppedArchives);
+                    dialog.Owner = Application.Current?.MainWindow;
+                    if (dialog.ShowDialog() == true && dialog.FinalArchiveList.Count > 0)
+                    {
+                        var archives = dialog.FinalArchiveList;
+                        var options = dialog.Options;
+                        string title = archives.Count == 1
+                            ? $"Extract {Path.GetFileName(archives[0])}"
+                            : $"Extract {archives.Count} dropped archives";
+
+                        var task = new KLT.Application.Tasks.UserTask(
+                            title,
+                            "Extraction",
+                            $"{archives.Count} dropped archive(s)",
+                            options.DestinationFolder,
+                            async (prog, ct) =>
+                            {
+                                var service = new ExtractionService();
+                                foreach (var arch in archives)
+                                {
+                                    ct.ThrowIfCancellationRequested();
+                                    await service.ExtractArchiveAsync(arch, options, prog, ct);
+                                }
+                            });
+
+                        KLT.Application.Tasks.TaskQueue.Default.Enqueue(task);
+                        ViewModel.StatusText = $"Enqueued extraction task for dropped archives: {title}";
+                    }
+                }
+                else
+                {
+                    // Navigate to common parent if directory
+                    string? parent = Path.GetDirectoryName(files[0]);
+                    if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent))
+                    {
+                        ViewModel.Explorer.Navigate(new NavigationLocation { DiskPath = parent });
+                    }
+                }
+            }
+        }
+    }
+}

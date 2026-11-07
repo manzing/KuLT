@@ -1,0 +1,346 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Global App -->
+    <sys:String x:Key="Loc_AppName">KuLT — Kontakt Ultimate Library Tool</sys:String>
+    <sys:String x:Key="Loc_Nav_Browser">Explorateur</sys:String>
+    <sys:String x:Key="Loc_Nav_ConvertStudio">LiTE Converter Studio</sys:String>
+    <sys:String x:Key="Loc_Nav_BatchStudio">Batch Studio</sys:String>
+    <sys:String x:Key="Loc_Nav_Tools">Boîte à Outils</sys:String>
+    <sys:String x:Key="Loc_Nav_Settings">Paramètres</sys:String>
+
+    <!-- Common Modal / Action Strings -->
+    <sys:String x:Key="Loc_Common_BrowseFile">Parcourir Fichier…</sys:String>
+    <sys:String x:Key="Loc_Common_BrowseFolder">Parcourir Dossier…</sys:String>
+    <sys:String x:Key="Loc_Common_SaveAs">Enregistrer sous…</sys:String>
+    <sys:String x:Key="Loc_Common_Cancel">Annuler</sys:String>
+    <sys:String x:Key="Loc_Common_Close">Fermer</sys:String>
+    <sys:String x:Key="Loc_Common_AddFiles">Ajouter Fichiers…</sys:String>
+    <sys:String x:Key="Loc_Common_AddFolder">Ajouter Dossier…</sys:String>
+    <sys:String x:Key="Loc_Common_Replace">Remplacer…</sys:String>
+    <sys:String x:Key="Loc_Common_Delete">Supprimer</sys:String>
+    <sys:String x:Key="Loc_Common_OpenWithApp">Ouvrir avec…</sys:String>
+    <sys:String x:Key="Loc_Common_BackupCheckbox">Créer une copie de sauvegarde (.bak) avant écrasement</sys:String>
+
+    <!-- Browser View -->
+    <sys:String x:Key="Loc_Browser_BtnConvert">Convertir la Bibliothèque…</sys:String>
+    <sys:String x:Key="Loc_Browser_TooltipConvert">Convertir la banque sélectionnée ou ouvrir le Studio</sys:String>
+    <sys:String x:Key="Loc_Browser_BtnExtract">Extraire les Archives…</sys:String>
+    <sys:String x:Key="Loc_Browser_TooltipExtract">Extraire les archives de la sélection ou de la vue active</sys:String>
+    <sys:String x:Key="Loc_Browser_BtnExportAudio">Exporter l'Audio…</sys:String>
+    <sys:String x:Key="Loc_Browser_TooltipExportAudio">Exporter les échantillons audio en WAV ou FLAC</sys:String>
+    <sys:String x:Key="Loc_Browser_BtnExportFileList">Exporter la Liste…</sys:String>
+    <sys:String x:Key="Loc_Browser_TooltipExportFileList">Exporter la liste des fichiers d'archives (nkxtool list)</sys:String>
+    <sys:String x:Key="Loc_Browser_TooltipInspector">Afficher/Masquer le panneau Inspecteur (Ctrl+I)</sys:String>
+    <sys:String x:Key="Loc_Browser_NavBack">Précédent (Alt+Gauche)</sys:String>
+    <sys:String x:Key="Loc_Browser_NavForward">Suivant (Alt+Droite)</sys:String>
+    <sys:String x:Key="Loc_Browser_NavUp">Dossier parent (Alt+Haut)</sys:String>
+    <sys:String x:Key="Loc_Browser_NavRefresh">Actualiser (F5)</sys:String>
+    <sys:String x:Key="Loc_Browser_PlacesTitle">EMPLACEMENTS &amp; BIBLIOTHÈQUES</sys:String>
+    <sys:String x:Key="Loc_Browser_PinQuickAccess">Épingler à l'accès rapide</sys:String>
+    <sys:String x:Key="Loc_Browser_UnpinQuickAccess">Retirer de l'accès rapide</sys:String>
+    <sys:String x:Key="Loc_Browser_Loading">Chargement des éléments...</sys:String>
+    <sys:String x:Key="Loc_Browser_CtxOpen">Ouvrir / Explorer</sys:String>
+    <sys:String x:Key="Loc_Browser_CtxOpenDefault">Ouvrir avec l'application par défaut</sys:String>
+    <sys:String x:Key="Loc_Browser_CtxOpenWith">Ouvrir avec…</sys:String>
+    <sys:String x:Key="Loc_Browser_CtxOpenFileLocation">Ouvrir l'emplacement du fichier</sys:String>
+    <sys:String x:Key="Loc_Browser_CtxCopyPath">Copier le chemin d'accès</sys:String>
+
+    <!-- Audio Player -->
+    <sys:String x:Key="Loc_AudioPlayer_PlayPause">Lecture / Pause (Espace)</sys:String>
+    <sys:String x:Key="Loc_AudioPlayer_Stop">Arrêter</sys:String>
+    <sys:String x:Key="Loc_AudioPlayer_Mute">Couper / Activer le son</sys:String>
+    <sys:String x:Key="Loc_AudioPlayer_Close">Fermer le lecteur</sys:String>
+
+    <!-- Common Columns -->
+    <sys:String x:Key="Loc_Col_Name">NOM</sys:String>
+    <sys:String x:Key="Loc_Col_Type">TYPE</sys:String>
+    <sys:String x:Key="Loc_Col_AudioSpecs">FORMAT AUDIO</sys:String>
+    <sys:String x:Key="Loc_Col_Size">TAILLE</sys:String>
+    <sys:String x:Key="Loc_Col_Packed">COMPRESSÉ</sys:String>
+    <sys:String x:Key="Loc_Col_Modified">MODIFIÉ LE</sys:String>
+
+    <!-- Convert Studio -->
+    <sys:String x:Key="Loc_ConvertStudio_Title">LITE CONVERTER STUDIO</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_Sub">Conversion de bibliothèques Kontakt via conNCW-NG et resampler.dll In-RAM. Fichiers .nki originaux préservés intacts.</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_EngineBadge">MOTEUR LITE CONVERTER v4</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_NoticeTitle">CONCEPTION DU WORKFLOW &amp; FICHIERS .NKI (INTOUCHÉS)</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_NoticeBody">KuLT respecte strictement le fonctionnement réel de LiTE Converter v4 : aucun fichier d'instrument .NKI n'est modifié ou réécrit (format propriétaire binaire chiffré). Les samples convertis (24→16 bit dithered) ou les dummies silencieux conservent exactement les mêmes noms et sous-chemins relatifs à l'intérieur des conteneurs NKX et dossiers. Kontakt charge ainsi les instruments de manière transparente sans aucune erreur !</sys:String>
+
+    <!-- Paths & Ping-Pong -->
+    <sys:String x:Key="Loc_ConvertStudio_StorageSection">1. EMPLACEMENTS DE STOCKAGE &amp; ACCÉLÉRATION I/O</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_SourceLabel">Bibliothèque Source :</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_DestLabel">Dossier Cible :</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_Browse">Parcourir…</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_DropHint">Glisser-déposer de dossiers pris en charge</sys:String>
+
+    <!-- Workflow Modes (Descriptions raccourcies 2 lignes sans rognage) -->
+    <sys:String x:Key="Loc_ConvertStudio_WorkflowSection">2. SÉLECTION DU MODE DE WORKFLOW (PARITÉ LITE CONVERTER v4)</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_WorkflowHelp">Cliquez sur un mode pour l'activer</sys:String>
+    <sys:String x:Key="Loc_Mode_Simple_Title">Mode 1 : Simple Mode (24→16 bit)</sys:String>
+    <sys:String x:Key="Loc_Mode_Simple_Badge">RECOMMANDÉ</sys:String>
+    <sys:String x:Key="Loc_Mode_Simple_Desc">Copie structurée 1:1. Dither In-RAM 24→16 bit et reconstruction NKX. .NKI intacts.</sys:String>
+    <sys:String x:Key="Loc_Mode_Advanced_Title">Mode 2 : Advanced Mode (Manuel + Dummies)</sys:String>
+    <sys:String x:Key="Loc_Mode_Advanced_Badge">INTERACTIF</sys:String>
+    <sys:String x:Key="Loc_Mode_Advanced_Desc">Pause après extraction pour élaguer les micros. Remplacement auto par dummies NCW.</sys:String>
+    <sys:String x:Key="Loc_Mode_Batch_Title">Mode 3 : Batch Queue Mode</sys:String>
+    <sys:String x:Key="Loc_Mode_Batch_Badge">FILE MULTI-LIBS</sys:String>
+    <sys:String x:Key="Loc_Mode_Batch_Desc">File séquentielle automatisée avec détection multi-banques et accélération I/O.</sys:String>
+    <sys:String x:Key="Loc_Mode_Strip_Title">Mode 4 : Strip Material Mode (Native)</sys:String>
+    <sys:String x:Key="Loc_Mode_Strip_Badge">DUMMIES SEULS</sys:String>
+    <sys:String x:Key="Loc_Mode_Strip_Desc">Suppression de micros (Surround/Ambient) sans réencodage audio. Dummies auto.</sys:String>
+
+    <!-- Pipeline Stages -->
+    <sys:String x:Key="Loc_ConvertStudio_PipelineSection">3. PIPELINE D'EXÉCUTION DYNAMIQUE</sys:String>
+    <sys:String x:Key="Loc_Stage_Scan">Source NKX / Loose</sys:String>
+    <sys:String x:Key="Loc_Stage_ScanSub">Scan &amp; Inventaire</sys:String>
+    <sys:String x:Key="Loc_Stage_Unpack">NKXTool Unpack</sys:String>
+    <sys:String x:Key="Loc_Stage_UnpackSub">Extraction monolithes</sys:String>
+    <sys:String x:Key="Loc_Stage_Pause">Pause Manuelle</sys:String>
+    <sys:String x:Key="Loc_Stage_PauseSub">Suppression de micros</sys:String>
+    <sys:String x:Key="Loc_Stage_Dummy">NCW Dummy Fill</sys:String>
+    <sys:String x:Key="Loc_Stage_DummySub">Canaux adaptés</sys:String>
+    <sys:String x:Key="Loc_Stage_Dither">conNCW + ReSampler</sys:String>
+    <sys:String x:Key="Loc_Stage_DitherSub">In-RAM Dither 24→16</sys:String>
+    <sys:String x:Key="Loc_Stage_Pack">NKXTool Pack</sys:String>
+    <sys:String x:Key="Loc_Stage_PackSub">Reconstruction NKX</sys:String>
+    <sys:String x:Key="Loc_Stage_Complete">.NKI Intacts Copiés</sys:String>
+    <sys:String x:Key="Loc_Stage_CompleteSub">Chargement 100% OK</sys:String>
+
+    <!-- Audio & Integrity Options -->
+    <sys:String x:Key="Loc_ConvertStudio_AudioSection">4. PARAMÈTRES AUDIO &amp; OPTIONS D'INTÉGRITÉ</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_DitherLabel">Profil de Dither (ReSampler DLL - 16 Profils) :</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_EngineLabel">Moteur de Pipeline :</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_CleanWorkFiles">Nettoyer les fichiers de travail temporaires LC à la fin</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_CheckPathLength">Vérifier les longueurs maximales de chemins internes NKX (&lt; 255 car.)</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_DummyFill">Générer automatiquement des dummies NCW pour les fichiers supprimés</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PauseAfterNkx">Pause après extraction pour permettre l'élagage manuel des samples</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_MergeMonoliths">Fusionner tous les monolithes en une seule séquence NKX consolidée</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_SequentialAdvisory">Les tâches sont exécutées strictement en séquentiel pour maximiser les débits NVMe/SSD.</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_StartBtn">Lancer la Conversion</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Annuler</sys:String>
+
+    <!-- Batch Studio -->
+    <sys:String x:Key="Loc_Batch_Title">FILE DE CONVERSION PAR LOTS</sys:String>
+    <sys:String x:Key="Loc_Batch_Badge">AUTOMATISATION SÉQUENTIELLE</sys:String>
+    <sys:String x:Key="Loc_Batch_Sub">Mettez en file plusieurs bibliothèques pour une conversion automatisée. Pour préserver la bande passante NVMe et éviter la surchauffe, le traitement s'exécute strictement une par une.</sys:String>
+    <sys:String x:Key="Loc_Batch_AddFolder">Ajouter une Bibliothèque…</sys:String>
+    <sys:String x:Key="Loc_Batch_ImportList">Importer une Liste TXT…</sys:String>
+    <sys:String x:Key="Loc_Batch_RemoveSelected">Supprimer la Sélection</sys:String>
+    <sys:String x:Key="Loc_Batch_ClearAll">Vider la File</sys:String>
+    <sys:String x:Key="Loc_Batch_StartQueue">Lancer le Traitement par Lots</sys:String>
+    <sys:String x:Key="Loc_Batch_ColLibrary">BIBLIOTHÈQUE</sys:String>
+    <sys:String x:Key="Loc_Batch_ColSource">CHEMIN SOURCE</sys:String>
+    <sys:String x:Key="Loc_Batch_ColDest">DESTINATION</sys:String>
+    <sys:String x:Key="Loc_Batch_ColStatus">STATUT</sys:String>
+
+    <!-- Tasks Panel -->
+    <sys:String x:Key="Loc_Tasks_DrawerTitle">HISTORIQUE DE LA FILE DE TÂCHES</sys:String>
+    <sys:String x:Key="Loc_Tasks_DrawerHint">• Double-clic pour ouvrir le dossier cible</sys:String>
+    <sys:String x:Key="Loc_Tasks_PurgeCompleted">Purger les Tâches Terminées</sys:String>
+    <sys:String x:Key="Loc_Tasks_PurgeTooltip">Supprimer les tâches terminées, échouées ou annulées</sys:String>
+    <sys:String x:Key="Loc_Tasks_ColTask">TÂCHE</sys:String>
+    <sys:String x:Key="Loc_Tasks_ColStatus">STATUT</sys:String>
+    <sys:String x:Key="Loc_Tasks_ColDuration">DURÉE</sys:String>
+    <sys:String x:Key="Loc_Tasks_ColSource">SOURCE</sys:String>
+    <sys:String x:Key="Loc_Tasks_ColDest">DESTINATION</sys:String>
+    <sys:String x:Key="Loc_Tasks_ColTime">HEURE</sys:String>
+    <sys:String x:Key="Loc_Tasks_IdleText">File de tâches prête • Exécution strictement séquentielle (1 tâche active)</sys:String>
+    <sys:String x:Key="Loc_Tasks_CancelTooltip">Annuler la tâche en cours d'exécution</sys:String>
+    <sys:String x:Key="Loc_Tasks_Cancel">Annuler</sys:String>
+    <sys:String x:Key="Loc_Tasks_HistoryTooltip">Afficher/masquer l'historique des tâches</sys:String>
+    <sys:String x:Key="Loc_Tasks_DrawerButton">Tâches</sys:String>
+
+    <!-- Inspector View -->
+    <sys:String x:Key="Loc_Inspector_DefaultCategory">INSPECTEUR</sys:String>
+    <sys:String x:Key="Loc_Inspector_NoSelection">Aucune sélection</sys:String>
+    <sys:String x:Key="Loc_Inspector_SelectPrompt">Sélectionnez un fichier ou un dossier</sys:String>
+    <sys:String x:Key="Loc_Inspector_ArtworkTitle">Illustration intégrée / Fond d'écran</sys:String>
+    <sys:String x:Key="Loc_Inspector_AudioSpecs">Caractéristiques Audio</sys:String>
+    <sys:String x:Key="Loc_Inspector_SampleRate">Fréquence :</sys:String>
+    <sys:String x:Key="Loc_Inspector_BitDepth">Résolution :</sys:String>
+    <sys:String x:Key="Loc_Inspector_Channels">Canaux :</sys:String>
+    <sys:String x:Key="Loc_Inspector_Duration">Durée :</sys:String>
+    <sys:String x:Key="Loc_Inspector_NcwSignature">Signature NCW :</sys:String>
+    <sys:String x:Key="Loc_Inspector_InstrumentInfo">Informations sur l'Instrument</sys:String>
+    <sys:String x:Key="Loc_Inspector_MinVersion">Version minimale requise</sys:String>
+    <sys:String x:Key="Loc_Inspector_MetadataTitle">Métadonnées &amp; Propriétés</sys:String>
+
+    <!-- Tools View Header -->
+    <sys:String x:Key="Loc_Tools_HeaderTitle">BOÎTE À OUTILS SPÉCIALISÉS</sys:String>
+    <sys:String x:Key="Loc_Tools_HeaderBadge">UTILITAIRES HORS-LIGNE</sys:String>
+    <sys:String x:Key="Loc_Tools_HeaderSub">Utilitaires autonomes dédiés pour dépaqueter, ré-empaqueter, éditer les métadonnées XML NICNT, les conteneurs NKR et convertir les flux audio par lots.</sys:String>
+    <sys:String x:Key="Loc_Tools_DbBadge">CLÉS DE DÉCHIFFREMENT</sys:String>
+
+    <!-- Tools Cards -->
+    <sys:String x:Key="Loc_Tool_NkxUnpacker_Title">Dépaqueteur de Monolithes NKX</sys:String>
+    <sys:String x:Key="Loc_Tool_NkxUnpacker_Desc">Extrait directement les archives audio monolithiques .nkx et .nks dans une structure de dossiers sans modifier l'audio.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkxUnpacker_Btn">Lancer l'Extracteur…</sys:String>
+
+    <sys:String x:Key="Loc_Tool_NkxRepacker_Title">Empaqueteur de Monolithes NKX</sys:String>
+    <sys:String x:Key="Loc_Tool_NkxRepacker_Desc">Empaquette des dossiers d'échantillons en conteneur monolithique NKX optimisé (standard Kontakt 1.95 Go max).</sys:String>
+    <sys:String x:Key="Loc_Tool_NkxRepacker_Btn">Empaqueter Monolithe…</sys:String>
+
+    <sys:String x:Key="Loc_Tool_NkrUtility_Title">Utilitaire de Conteneurs NKR</sys:String>
+    <sys:String x:Key="Loc_Tool_NkrUtility_Desc">Inspecte les conteneurs .nkr dans un bac à sable : ajouter, remplacer, supprimer scripts et images, puis ré-empaqueter avec backup.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkrUtility_Btn">Ouvrir l'Outil NKR…</sys:String>
+
+    <sys:String x:Key="Loc_Tool_AudioConverter_Title">Convertisseur Audio &amp; Exportateur</sys:String>
+    <sys:String x:Key="Loc_Tool_AudioConverter_Desc">Transcodage sans perte NCW ↔ WAV / FLAC avec dithering 64-bit ReSampler de qualité studio et traitement par lots.</sys:String>
+    <sys:String x:Key="Loc_Tool_AudioConverter_Btn">Ouvrir le Convertisseur…</sys:String>
+
+    <sys:String x:Key="Loc_Tool_NicntCreator_Title">Générateur NICNT &amp; Wallpaper</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntCreator_Desc">Génère un nouveau fichier Library.nicnt et effectue le rendu d'une bannière sombre 800×200 avec contrôle de collision SNPID.</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntCreator_Btn">Créer un NICNT…</sys:String>
+
+    <sys:String x:Key="Loc_Tool_NicntEditor_Title">Éditeur de Conteneur &amp; XML NICNT</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEditor_Desc">Ouvre des monolithes .nicnt ou XML existants, modifie le ProductHints XML en direct ou dans le bloc-notes, et ré-empaquette avec backup.</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEditor_Btn">Éditer le NICNT…</sys:String>
+
+    <sys:String x:Key="Loc_Tool_DbUpdater_Title">Mise à Jour Base Bibliothèques (nklibs.db)</sys:String>
+    <sys:String x:Key="Loc_Tool_DbUpdater_Desc">Synchronise et met à jour nklibs.db avec les dernières clés de déchiffrement, SNPIDs et enregistrements (en ligne ou via NativeAccess.xml).</sys:String>
+    <sys:String x:Key="Loc_Tool_DbUpdater_Btn">Mettre à jour la Base…</sys:String>
+
+    <!-- Update Database Modal -->
+    <sys:String x:Key="Loc_UpdateDb_Title">MISE À JOUR DE LA BASE (nklibs.db)</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_Subtitle">Synchronise les clés de déchiffrement et SNPIDs des librairies protégées Kontakt.</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptOnline_Title">Mise à jour en ligne (Officiel)</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptOnline_Badge">RECOMMANDÉ</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptOnline_Desc">Télécharge automatiquement les derniers ProductHints officiels publiés par Native Instruments. Aucune installation locale requise.</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptLocal_Title">NativeAccess.xml local</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptLocal_Desc">Lit et extrait les clés depuis l'installation locale de Native Access ou Service Center sur cette machine.</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptLocal_Detected">Fichier détecté</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptLocal_NotFound">Non détecté sur ce système</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptCustom_Title">Fichier XML personnalisé</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_OptCustom_Desc">Sélectionnez manuellement un fichier XML d'enregistrement ou un export ProductHints.</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_BtnUpdate">Lancer la mise à jour</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_BtnCancel">Annuler</sys:String>
+    <sys:String x:Key="Loc_UpdateDb_ErrSelectXml">Veuillez sélectionner un fichier XML existant.</sys:String>
+
+    <!-- Extract Archives Modal -->
+    <sys:String x:Key="Loc_Tool_Extract_Title">EXTRAIRE LES ARCHIVES</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_Sub">Extrait les fichiers des monolithes (.nkx), conteneurs de ressources (.nkr) ou en-têtes (.nicnt). Les arborescences internes sont préservées.</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_SourceSection">ARCHIVE SOURCE OU DOSSIER (.nkx, .nkr, .nicnt, .nks ou dossier)</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_DestSection">DOSSIER DE DESTINATION</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_FormatSection">FORMAT D'EXTRACTION &amp; DÉCODAGE AUDIO</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_FormatLabel">Format audio de sortie :</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_OptionsSection">ORGANISATION &amp; GESTION DES DOUBLONS</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_ChkOwnFolder">Extraire chaque archive dans son propre dossier (ex. Cible/NomArchive/...)</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_ChkSubfolders">Inclure les sous-dossiers (découvrir récursivement les archives imbriquées)</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_CollisionLabel">Politique en cas de doublon :</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_SequentialAdvisory">Traitement séquentiel : la tâche est ajoutée à la file d'attente en arrière-plan.</sys:String>
+    <sys:String x:Key="Loc_Tool_Extract_StartBtn">Lancer l'Extraction</sys:String>
+
+    <!-- Repack Monolith Modal -->
+    <sys:String x:Key="Loc_Tool_Repack_Title">EMPAQUETER MONOLITHE NKX</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_Sub">Empaquette des répertoires d'échantillons en conteneur monolithique Kontakt .nkx optimisé.</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_SourceSection">DOSSIER SOURCE D'ÉCHANTILLONS</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_DestSection">ARCHIVE MONOLITHE DE SORTIE (.nkx)</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_OptionsSection">SPÉCIFICATIONS DU CONTENEUR</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_RootFolder">Dossier racine interne :</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_VolumeSplitting">Découpage des volumes :</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_SplitStandard">Auto-split standard Kontakt (~1.95 Go par volume — Recommandé)</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_SplitStrict">Archive unique stricte (Limite absolue 1.95 Go)</sys:String>
+    <sys:String x:Key="Loc_Tool_Repack_StartBtn">Lancer l'Empaquetage…</sys:String>
+
+    <!-- Export Audio Modal -->
+    <sys:String x:Key="Loc_Tool_Audio_Title">CONVERTISSEUR AUDIO &amp; EXPORTATEUR</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_Sub">Convertit des fichiers audio .ncw ou des arborescences en WAV 24-bit, WAV 16-bit dithered, FLAC lossless, ou ré-encode en NCW.</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_SourceSection">FICHIER OU DOSSIER SOURCE (.ncw, .wav ou répertoire)</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_DestSection">DOSSIER DE DESTINATION</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_FormatSection">FORMAT AUDIO CIBLE &amp; RÉÉCHANTILLONNAGE</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_FormatLabel">Format cible :</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_OptionsSection">OPTIONS DE TRAITEMENT</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_ChkRecursive">Inclure les sous-dossiers (traiter récursivement)</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_ChkOverwrite">Écraser les fichiers existants</sys:String>
+    <sys:String x:Key="Loc_Tool_Audio_StartBtn">Lancer la Conversion</sys:String>
+
+    <!-- NICNT & Wallpaper Generator Modal -->
+    <sys:String x:Key="Loc_Tool_NicntGen_Title">GÉNÉRATEUR NICNT &amp; WALLPAPER</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_Sub">Génère des fichiers de configuration Kontakt (.nicnt) authentiques et des bannières visuelles de haute qualité.</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_TargetSection">RÉPERTOIRE RACINE DE LA BIBLIOTHÈQUE</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_MetaSection">MÉTADONNÉES &amp; IDENTIFIANTS</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_LibName">Nom de la Bibliothèque :</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_Company">Développeur / Éditeur :</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_Snpid">SNPID (3 caractères) :</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_SnpidBtn">Générer Aléatoire</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_SnpidHelp">Code unique hexadécimal à 3 caractères</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_SnpidAvailable">✓ Disponible (aucune collision)</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_SnpidCollision">⚠ Déjà utilisé par : {0}</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_RegKeyCollision">⚠ Clé de registre existante : {0}</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_RegKey">Clé de Registre (RegKey) :</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_FileName">Nom du Fichier NICNT :</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_BannerSection">BANNIÈRE VISUELLE (wallpaper.png)</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_BannerAuto">Générer automatiquement une bannière sombre minimaliste (avec typographie du nom)</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_BannerCustom">Utiliser une image personnalisée (PNG / JPG) formatée en wallpaper.png</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntGen_GenerateBtn">Générer NICNT &amp; Wallpaper</sys:String>
+
+    <!-- NICNT Editor Modal -->
+    <sys:String x:Key="Loc_Tool_NicntEdit_Title">ÉDITEUR DE CONTENEUR &amp; XML NICNT</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_Sub">Inspecte et modifie les monolithes .nicnt et fichiers ProductHints XML avec protection par sauvegarde automatique.</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_TargetLabel">Fichier NICNT Cible :</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_OpenBtn">Ouvrir Fichier NICNT…</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_TabResources">Ressources &amp; Fichiers du Conteneur</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_TabXml">Éditeur XML ProductHints</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_ContainerFolders">DOSSIERS DU CONTENEUR</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_ReloadXml">Recharger depuis le Fichier</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_OpenNotepad">Ouvrir dans le Bloc-notes / Éditeur Externe</sys:String>
+    <sys:String x:Key="Loc_Tool_NicntEdit_SaveBtn">Enregistrer NICNT Modifié</sys:String>
+
+    <!-- NKR Utility Modal -->
+    <sys:String x:Key="Loc_Tool_Nkr_Title">UTILITAIRE DE CONTENEUR NKR</sys:String>
+    <sys:String x:Key="Loc_Tool_Nkr_Sub">Inspecte, modifie, ajoute, remplace et ré-empaquette les scripts et images dans les archives Kontakt .nkr.</sys:String>
+    <sys:String x:Key="Loc_Tool_Nkr_TargetLabel">Fichier NKR Cible :</sys:String>
+    <sys:String x:Key="Loc_Tool_Nkr_OpenBtn">Ouvrir Fichier NKR…</sys:String>
+    <sys:String x:Key="Loc_Tool_Nkr_SaveBtn">Enregistrer NKR Modifié</sys:String>
+
+    <!-- Conversion Summary Modal -->
+    <sys:String x:Key="Loc_Summary_Title">RÉCAPITULATIF DE CONVERSION</sys:String>
+    <sys:String x:Key="Loc_Summary_Subtitle">Conversion de la bibliothèque terminée avec succès !</sys:String>
+    <sys:String x:Key="Loc_Summary_SuccessBadge">SUCCÈS</sys:String>
+    <sys:String x:Key="Loc_Summary_Library">Nom de la Bibliothèque :</sys:String>
+    <sys:String x:Key="Loc_Summary_OriginalSize">Taille Initiale :</sys:String>
+    <sys:String x:Key="Loc_Summary_ConvertedSize">Taille Après Conversion :</sys:String>
+    <sys:String x:Key="Loc_Summary_SpaceSaved">Espace Économisé :</sys:String>
+    <sys:String x:Key="Loc_Summary_TimeElapsed">Durée d'Exécution :</sys:String>
+    <sys:String x:Key="Loc_Summary_Monoliths">Monolithes Reconstruits :</sys:String>
+    <sys:String x:Key="Loc_Summary_SamplesConverted">Échantillons Convertis :</sys:String>
+    <sys:String x:Key="Loc_Summary_DummiesInserted">Dummies Silencieux :</sys:String>
+    <sys:String x:Key="Loc_Summary_NkiUntouched">Patchs .NKI d'origine 100% intacts</sys:String>
+    <sys:String x:Key="Loc_Summary_ZeroErrors">Les instruments Kontakt sont prêts à être chargés sans aucune erreur d'échantillon manquant.</sys:String>
+    <sys:String x:Key="Loc_Summary_OpenFolder">Ouvrir le Dossier Destination</sys:String>
+    <sys:String x:Key="Loc_Summary_Close">Fermer</sys:String>
+    <sys:String x:Key="Loc_Summary_MonolithsCount">{0} archive(s) monolithe(s)</sys:String>
+    <sys:String x:Key="Loc_Summary_SamplesCount">{0} échantillons convertis ({1} préservés)</sys:String>
+    <sys:String x:Key="Loc_Summary_DummiesCount">{0} dummy NCW silencieux inséré(s)</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Loc_Settings_Title">PARAMÈTRES &amp; PRÉFÉRENCES</sys:String>
+    <sys:String x:Key="Loc_Settings_Sub">Personnalisez votre environnement visuel, configurez le comportement par défaut et inspectez les sous-systèmes audio.</sys:String>
+    <sys:String x:Key="Loc_Settings_Palette">PALETTE DE COULEUR ACCENT</sys:String>
+    <sys:String x:Key="Loc_Settings_PaletteHelp">Choisissez votre couleur accent inspirée de l'univers Native Instruments. Les modifications s'appliquent immédiatement.</sys:String>
+    <sys:String x:Key="Loc_Settings_Language">LANGUE DE L'INTERFACE</sys:String>
+    <sys:String x:Key="Loc_Settings_LanguageHelp">Sélectionnez la langue d'affichage de l'application.</sys:String>
+    <sys:String x:Key="Loc_Settings_Startup">ESPACE DE TRAVAIL AU DÉMARRAGE</sys:String>
+    <sys:String x:Key="Loc_Settings_StartupHelp">Choisissez la vue affichée à l'ouverture de KuLT (Kontakt Ultimate Library Tool).</sys:String>
+    <sys:String x:Key="Loc_Settings_Subsystems">SOUS-SYSTÈMES MOTEUR</sys:String>
+    <sys:String x:Key="Loc_Settings_Storage_Title">EMPLACEMENTS &amp; DOSSIERS PAR DÉFAUT</sys:String>
+    <sys:String x:Key="Loc_Settings_Storage_Help">Configurez les dossiers initiaux et la mémorisation automatique des dernières bibliothèques converties.</sys:String>
+    <sys:String x:Key="Loc_Settings_DefaultSource">Dossier source par défaut :</sys:String>
+    <sys:String x:Key="Loc_Settings_DefaultDest">Dossier cible par défaut :</sys:String>
+    <sys:String x:Key="Loc_Settings_RememberFolders">Mémoriser automatiquement les derniers dossiers source et cible utilisés</sys:String>
+    <sys:String x:Key="Loc_Settings_Audio_Title">PARAMÈTRES DE CONVERSION PAR DÉFAUT</sys:String>
+    <sys:String x:Key="Loc_Settings_Audio_Help">Définissez le profil de dither ReSampler et le moteur de pipeline par défaut pour chaque nouvelle session.</sys:String>
+    <sys:String x:Key="Loc_Settings_DefaultDither">Profil de dither par défaut (ReSampler) :</sys:String>
+    <sys:String x:Key="Loc_Settings_DefaultEngine">Moteur de pipeline par défaut :</sys:String>
+    <sys:String x:Key="Loc_Settings_DefaultSubfolder">Créer par défaut un sous-dossier au nom de la banque dans la destination</sys:String>
+    <sys:String x:Key="Loc_Settings_DefaultClean">Nettoyer les fichiers de travail temporaires à la fin</sys:String>
+    <sys:String x:Key="Loc_Settings_Startup_BrowserDesc">Démarre directement dans l'explorateur de conteneurs et de bibliothèques.</sys:String>
+    <sys:String x:Key="Loc_Settings_Startup_ConvertDesc">Démarre dans le studio de conversion LiTE Converter.</sys:String>
+    <sys:String x:Key="Loc_Settings_Startup_Tools">Boîte à Outils</sys:String>
+    <sys:String x:Key="Loc_Settings_Startup_ToolsDesc">Démarre directement dans la palette d'outils spécialisés (NKX, NKR, NICNT, DB).</sys:String>
+    <sys:String x:Key="Loc_Settings_StorageMode_Portable">Mode de stockage : Portable (Dossier exécutable)</sys:String>
+    <sys:String x:Key="Loc_Settings_StorageMode_AppData">Mode de stockage : Installé (AppData utilisateur)</sys:String>
+
+</ResourceDictionary>

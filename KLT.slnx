@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KLT.App/KLT.App.csproj" />
+    <Project Path="src/KLT.Application/KLT.Application.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KLT.Tests/KLT.Tests.csproj" />
+  </Folder>
+  <Project Path="D:/Docs/GitHub/conNCW-NG/src/ConNCW.Core/ConNCW.Core.csproj" />
+  <Project Path="D:/Docs/GitHub/NKXTool/NKXTool.Core/NKXTool.Core.csproj" />
+</Solution>

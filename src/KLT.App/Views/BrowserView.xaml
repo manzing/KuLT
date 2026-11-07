@@ -1,0 +1,481 @@
+<UserControl x:Class="KLT.App.Views.BrowserView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:views="clr-namespace:KLT.App.Views"
+             xmlns:vm="clr-namespace:KLT.App.ViewModels"
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="1100"
+             PreviewKeyDown="BrowserView_PreviewKeyDown">
+
+    <Grid Background="{StaticResource BackgroundBrush}">
+        <Grid.RowDefinitions>
+            <!-- 0: Action Toolbar (Contextual / Global) -->
+            <RowDefinition Height="Auto" />
+            <!-- 1: Navigation & Breadcrumb Bar -->
+            <RowDefinition Height="Auto" />
+            <!-- 2: Main 3-panel Workspace -->
+            <RowDefinition Height="*" />
+            <!-- 3: Embedded Audio Player -->
+            <RowDefinition Height="Auto" />
+            <!-- 4: Status Bar -->
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ============================================================== -->
+        <!-- ROW 0 : AUGMENTED ACTION TOOLBAR -->
+        <!-- ============================================================== -->
+        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,9">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Primary Action Buttons (Always functional, contextual or global) -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource PrimaryAccentButtonStyle}"
+                            Command="{Binding OpenConvertStudioCommand}"
+                            ToolTip="{DynamicResource Loc_Browser_TooltipConvert}"
+                            Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource GeomModeConvert}" Stroke="#FFFFFF" StrokeThickness="1.6" Stretch="Uniform" Width="13" Height="13" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Browser_BtnConvert}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Command="{Binding ExtractArchivesCommand}"
+                            ToolTip="{DynamicResource Loc_Browser_TooltipExtract}"
+                            Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource GeomExtract}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.6" Stretch="Uniform" Width="13" Height="13" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Browser_BtnExtract}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Command="{Binding ExportAudioCommand}"
+                            ToolTip="{DynamicResource Loc_Browser_TooltipExportAudio}"
+                            Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource GeomAudio}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.6" Stretch="Uniform" Width="13" Height="13" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Browser_BtnExportAudio}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Command="{Binding ExportFileListCommand}"
+                            ToolTip="{DynamicResource Loc_Browser_TooltipExportFileList}"
+                            Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource GeomList}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.6" Stretch="Uniform" Width="13" Height="13" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Browser_BtnExportFileList}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Right Actions (Inspector Toggle) -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource NavIconButtonStyle}"
+                            Command="{Binding ToggleInspectorCommand}"
+                            ToolTip="{DynamicResource Loc_Browser_TooltipInspector}">
+                        <Path Data="{StaticResource GeomInspector}" Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="1.6" Stretch="Uniform" Width="15" Height="15"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================== -->
+        <!-- ROW 1 : NAVIGATION & BREADCRUMB BAR -->
+        <!-- ============================================================== -->
+        <Border Grid.Row="1" Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="220" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Nav Buttons -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Button Style="{StaticResource NavIconButtonStyle}"
+                            Command="{Binding Explorer.GoBackCommand}"
+                            IsEnabled="{Binding Explorer.CanGoBack}"
+                            ToolTip="{DynamicResource Loc_Browser_NavBack}" Margin="0,0,2,0">
+                        <Path Data="{StaticResource GeomBack}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" Stretch="Uniform" Width="13" Height="13"/>
+                    </Button>
+                    <Button Style="{StaticResource NavIconButtonStyle}"
+                            Command="{Binding Explorer.GoForwardCommand}"
+                            IsEnabled="{Binding Explorer.CanGoForward}"
+                            ToolTip="{DynamicResource Loc_Browser_NavForward}" Margin="0,0,2,0">
+                        <Path Data="{StaticResource GeomForward}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" Stretch="Uniform" Width="13" Height="13"/>
+                    </Button>
+                    <Button Style="{StaticResource NavIconButtonStyle}"
+                            Command="{Binding Explorer.GoUpCommand}"
+                            IsEnabled="{Binding Explorer.CanGoUp}"
+                            ToolTip="{DynamicResource Loc_Browser_NavUp}" Margin="0,0,6,0">
+                        <Path Data="{StaticResource GeomUp}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" Stretch="Uniform" Width="13" Height="13"/>
+                    </Button>
+                    <Button Style="{StaticResource NavIconButtonStyle}"
+                            Command="{Binding Explorer.RefreshCommand}"
+                            ToolTip="{DynamicResource Loc_Browser_NavRefresh}">
+                        <Path Data="{StaticResource GeomRefresh}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.6" Stretch="Uniform" Width="13" Height="13"/>
+                    </Button>
+                </StackPanel>
+
+                <!-- Breadcrumb Bar -->
+                <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="6,2" Margin="0,0,12,0">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Explorer.Breadcrumbs}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                                Padding="6,3" Margin="1,0"
+                                                Click="Breadcrumb_Click"
+                                                Tag="{Binding TargetLocation}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Background="{DynamicResource AccentSubtleBrush}" CornerRadius="3" Padding="4,1" Margin="0,0,5,0"
+                                                        Visibility="{Binding IsArchive, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <TextBlock Text="ARCHIVE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                                                </Border>
+
+                                                <TextBlock Text="{Binding Label}" FontSize="12.5">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                                             <Style.Triggers>
+                                                                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                     <Setter Property="Foreground" Value="{DynamicResource AccentHoverBrush}"/>
+                                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                                </DataTrigger>
+                                                             </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Button>
+
+                                        <TextBlock Text="▸" Foreground="{StaticResource TextMutedBrush}" FontSize="11" Margin="2,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- Search / Filter Input -->
+                <Grid Grid.Column="2">
+                    <TextBox Style="{StaticResource ModernSearchTextBoxStyle}"
+                             Text="{Binding Explorer.SearchFilter, UpdateSourceTrigger=PropertyChanged}"
+                             Padding="28,5,24,5" />
+                    <Path Data="{StaticResource GeomSearch}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.6" Stretch="Uniform" Width="12" Height="12" HorizontalAlignment="Left" Margin="9,0,0,0" IsHitTestVisible="False"/>
+                    <Button Style="{StaticResource NavIconButtonStyle}" Width="20" Height="20" HorizontalAlignment="Right" Margin="0,0,4,0"
+                            Visibility="{Binding Explorer.SearchFilter, Converter={StaticResource NullToVisibilityConverter}}"
+                            Click="ClearSearch_Click">
+                        <Path Data="{StaticResource GeomClose}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.6" Stretch="Uniform" Width="9" Height="9"/>
+                    </Button>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================== -->
+        <!-- ROW 2 : MAIN WORKSPACE (TREE / EXPLORER / INSPECTOR) -->
+        <!-- ============================================================== -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230" MinWidth="160" MaxWidth="400" />
+                <ColumnDefinition Width="4" />
+                <ColumnDefinition Width="*" MinWidth="400" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT PANEL : NAVIGATION TREE WITH LAZY-LOADING -->
+            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Loc_Browser_PlacesTitle}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" Margin="14,14,14,8"/>
+                    <TreeView x:Name="NavigationTree"
+                              ItemsSource="{Binding NavigationNodes}"
+                              SelectedItemChanged="NavigationTree_SelectedItemChanged"
+                              KeyDown="NavigationTree_KeyDown"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                              Background="Transparent" BorderThickness="0" Margin="4">
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                <StackPanel Orientation="Horizontal" Margin="2" Background="Transparent">
+                                    <StackPanel.ContextMenu>
+                                        <ContextMenu Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}">
+                                            <MenuItem Header="{DynamicResource Loc_Browser_PinQuickAccess}"
+                                                      Click="ContextMenu_TreePinToQuickAccess_Click"
+                                                      Visibility="{Binding IsQuickAccessItem, Converter={StaticResource InvertBoolToVisibilityConverter}}" />
+                                            <MenuItem Header="{DynamicResource Loc_Browser_UnpinQuickAccess}"
+                                                      Click="ContextMenu_TreeUnpinFromQuickAccess_Click"
+                                                      Visibility="{Binding IsQuickAccessItem, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        </ContextMenu>
+                                    </StackPanel.ContextMenu>
+                                    <Path Style="{StaticResource ExplorerItemIconStyle}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </DockPanel>
+            </Border>
+
+            <!-- SPLITTER 1 -->
+            <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE" />
+
+            <!-- CENTER : EXPLORER DATAGRID -->
+            <Border Grid.Column="2" Background="{StaticResource BackgroundBrush}"
+                    AllowDrop="True"
+                    DragOver="ExplorerBorder_DragOver"
+                    Drop="ExplorerBorder_Drop">
+                <Grid>
+                    <!-- Loading Indicator -->
+                    <Border Background="#44000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            Visibility="{Binding Explorer.IsLoading, Converter={StaticResource BoolToVisibilityConverter}}"
+                            Panel.ZIndex="10">
+                        <Border Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="18,12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Loc_Browser_Loading}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" VerticalAlignment="Center"/>
+                        </Border>
+                    </Border>
+
+                    <!-- Main Files DataGrid -->
+                    <DataGrid x:Name="ExplorerGrid"
+                              ItemsSource="{Binding Explorer.FilteredItems}"
+                              SelectedItem="{Binding Explorer.SelectedItem, Mode=TwoWay}"
+                              SelectionChanged="ExplorerGrid_SelectionChanged"
+                              MouseDoubleClick="ExplorerGrid_MouseDoubleClick"
+                              PreviewMouseLeftButtonDown="ExplorerGrid_PreviewMouseLeftButtonDown"
+                              MouseMove="ExplorerGrid_MouseMove"
+                              Style="{StaticResource ModernDataGrid}">
+
+                        <!-- Row Context Menu -->
+                        <DataGrid.ContextMenu>
+                            <ContextMenu Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}">
+                                <MenuItem Header="▶ Play Audio Preview" Click="ContextMenu_PlayAudio_Click" FontWeight="SemiBold" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_CtxOpen}" Click="ContextMenu_Open_Click" FontWeight="SemiBold" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_CtxOpenDefault}" Click="ContextMenu_OpenDefault_Click" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_CtxOpenWith}" Click="ContextMenu_OpenWith_Click" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_CtxOpenFileLocation}" Click="ContextMenu_OpenFileLocation_Click" />
+                                <Separator Background="{StaticResource BorderBrush}" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_PinQuickAccess}" Click="ContextMenu_PinToQuickAccess_Click" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_UnpinQuickAccess}" Click="ContextMenu_UnpinFromQuickAccess_Click" />
+                                <Separator Background="{StaticResource BorderBrush}" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_BtnExtract}" Command="{Binding ExtractArchivesCommand}" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_BtnConvert}" Command="{Binding OpenConvertStudioCommand}" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_BtnExportAudio}" Command="{Binding ExportAudioCommand}" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_BtnExportFileList}" Command="{Binding ExportFileListCommand}" />
+                                <Separator Background="{StaticResource BorderBrush}" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_CtxCopyPath}" Click="ContextMenu_CopyPath_Click" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+
+                        <DataGrid.Columns>
+                            <!-- Column 0: Icon -->
+                            <DataGridTemplateColumn Width="38" CanUserResize="False">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Path Style="{StaticResource ExplorerItemIconStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <!-- Column 1: Name -->
+                            <DataGridTemplateColumn Header="{DynamicResource Loc_Col_Name}" Width="3*" SortMemberPath="Name">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <!-- Column 2: Format / Type -->
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Type}" Binding="{Binding TypeDescription}" Width="1.5*" Foreground="{StaticResource TextSecondaryBrush}" />
+
+                            <!-- Column 3: Audio Specs -->
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_AudioSpecs}" Binding="{Binding AudioSummary}" Width="1.5*" Foreground="{DynamicResource AccentHoverBrush}" />
+
+                            <!-- Column 4: Size -->
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Size}" Binding="{Binding FormattedSize}" Width="90">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right"/>
+                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+
+                            <!-- Column 5: Packed Size -->
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Packed}" Binding="{Binding FormattedPackedSize}" Width="90">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="HorizontalAlignment" Value="Right"/>
+                                        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+
+                            <!-- Column 6: Date Modified -->
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Modified}" Binding="{Binding DateModified, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" Width="130" Foreground="{StaticResource TextMutedBrush}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+
+            <!-- SPLITTER 2 -->
+            <GridSplitter Grid.Column="3" Width="4" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE"
+                          Visibility="{Binding Inspector.IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+            <!-- RIGHT PANEL : INSPECTOR VIEW -->
+            <views:InspectorView Grid.Column="4" DataContext="{Binding Inspector}" Width="320"
+                                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+        </Grid>
+
+        <!-- ============================================================== -->
+        <!-- ROW 3 : EMBEDDED AUDIO PLAYER DOCK -->
+        <!-- ============================================================== -->
+        <Border Grid.Row="3" Background="{DynamicResource SurfaceElevatedBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                Padding="16,8,16,8"
+                DataContext="{Binding AudioPlayer}"
+                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <!-- Left: Play/Pause, Stop, Track info & format badge -->
+                    <ColumnDefinition Width="Auto" MinWidth="260" MaxWidth="380" />
+                    <!-- Center: Timeline & Scrubbing Slider -->
+                    <ColumnDefinition Width="*" />
+                    <!-- Right: Volume & Close -->
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 1. TRANSPORT & TRACK INFO -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Play / Pause Button -->
+                    <Button Style="{StaticResource PrimaryAccentButtonStyle}"
+                            Command="{Binding TogglePlayCommand}"
+                            Width="36" Height="36" Padding="0" Margin="0,0,8,0"
+                            ToolTip="{DynamicResource Loc_AudioPlayer_PlayPause}">
+                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <!-- Play Icon -->
+                            <Path Data="{StaticResource GeomPlay}" Fill="{DynamicResource AccentHoverBrush}"
+                                  Stretch="Uniform" Width="13" Height="13" Margin="2,0,0,0"
+                                  Visibility="{Binding IsPlaying, Converter={StaticResource InvertBoolToVisibilityConverter}}"/>
+                            <!-- Pause Icon -->
+                            <Path Data="{StaticResource GeomPause}" Fill="{DynamicResource AccentHoverBrush}"
+                                  Stretch="Uniform" Width="13" Height="13"
+                                  Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        </Grid>
+                    </Button>
+
+                    <!-- Stop Button -->
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Command="{Binding StopCommand}"
+                            Width="32" Height="32" Padding="0" Margin="0,0,12,0"
+                            ToolTip="{DynamicResource Loc_AudioPlayer_Stop}">
+                        <Path Data="{StaticResource GeomStop}" Fill="{DynamicResource TextSecondaryBrush}" Stretch="Uniform" Width="12" Height="12"/>
+                    </Button>
+
+                    <!-- Format Badge (NCW, WAV, FLAC, MP3...) -->
+                    <Border Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+                            CornerRadius="4" Padding="6,2" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding FormatBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                    </Border>
+
+                    <!-- Title & Details -->
+                    <StackPanel VerticalAlignment="Center" MaxWidth="220">
+                        <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                        <TextBlock Text="{Binding AudioSpecs}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 2. SCRUBBER / TIMELINE -->
+                <Grid Grid.Column="1" Margin="24,0,24,0" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Current Time -->
+                    <TextBlock Grid.Column="0" Text="{Binding CurrentTimeText}" FontSize="11.5" FontWeight="Medium"
+                               Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0" Width="42" TextAlignment="Right"/>
+
+                    <!-- Timeline Slider -->
+                    <Slider Grid.Column="1" x:Name="AudioTimelineSlider"
+                            Minimum="0" Maximum="{Binding TotalDurationSeconds}"
+                            Value="{Binding PositionSeconds, Mode=TwoWay}"
+                            VerticalAlignment="Center"
+                            PreviewMouseLeftButtonDown="AudioTimelineSlider_PreviewMouseLeftButtonDown"
+                            Thumb.DragStarted="AudioTimelineSlider_DragStarted"
+                            Thumb.DragCompleted="AudioTimelineSlider_DragCompleted"
+                            PreviewMouseUp="AudioTimelineSlider_PreviewMouseUp"/>
+
+                    <!-- Total Duration -->
+                    <TextBlock Grid.Column="2" Text="{Binding TotalDurationText}" FontSize="11.5" FontWeight="Medium"
+                               Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="10,0,0,0" Width="42"/>
+                </Grid>
+
+                <!-- 3. VOLUME & CLOSE -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Volume Mute Button -->
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Command="{Binding ToggleMuteCommand}"
+                            Width="30" Height="30" Padding="0" Margin="0,0,4,0"
+                            ToolTip="{DynamicResource Loc_AudioPlayer_Mute}">
+                        <Grid>
+                            <Path Data="{StaticResource GeomVolume}" Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.5" Stretch="Uniform" Width="13" Height="13"
+                                  Visibility="{Binding IsMuted, Converter={StaticResource InvertBoolToVisibilityConverter}}"/>
+                            <Path Data="{StaticResource GeomVolumeMute}" Stroke="{DynamicResource ErrorBrush}" StrokeThickness="1.5" Stretch="Uniform" Width="13" Height="13"
+                                  Visibility="{Binding IsMuted, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        </Grid>
+                    </Button>
+
+                    <!-- Volume Slider -->
+                    <Slider Minimum="0" Maximum="1" Value="{Binding Volume, Mode=TwoWay}"
+                            Width="70" VerticalAlignment="Center" Margin="0,0,14,0"
+                            ToolTip="{Binding Volume, StringFormat='{}{0:P0}'}"/>
+
+                    <!-- Close Button -->
+                    <Button Style="{StaticResource ToolbarButtonStyle}"
+                            Command="{Binding CloseCommand}"
+                            Width="28" Height="28" Padding="0"
+                            ToolTip="{DynamicResource Loc_AudioPlayer_Close}">
+                        <Path Data="{StaticResource GeomClose}" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="11" Height="11"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ============================================================== -->
+        <!-- ROW 4 : BOTTOM STATUS BAR -->
+        <!-- ============================================================== -->
+        <Border Grid.Row="4" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <TextBlock Grid.Column="1" Text="{Binding Explorer.StatusSummary}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

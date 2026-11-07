@@ -1,0 +1,149 @@
+<UserControl x:Class="KLT.App.Views.ToolsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="900">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="24,20,24,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 0: HEADER -->
+            <Border Grid.Row="0" Margin="0,0,0,20">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <Path Data="{StaticResource GeomModeTools}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Loc_Tools_HeaderTitle}" FontSize="18" FontWeight="Black" Foreground="{StaticResource TextPrimaryBrush}"/>
+                        <Border Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Loc_Tools_HeaderBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_Tools_HeaderSub}"
+                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 1: TOOLS GRID -->
+            <Grid Grid.Row="1" Margin="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Tool 1: NKX Unpacker -->
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource InspectorCardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Path Data="{StaticResource GeomNkxArchive}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NkxUnpacker_Title}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NkxUnpacker_Desc}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14"/>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Command="{Binding UnpackNkxCommand}" Content="{DynamicResource Loc_Tool_NkxUnpacker_Btn}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tool 2: NKX Repacker -->
+                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource InspectorCardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Path Data="{StaticResource GeomFolder}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NkxRepacker_Title}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NkxRepacker_Desc}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14"/>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Command="{Binding PackNkxCommand}" Content="{DynamicResource Loc_Tool_NkxRepacker_Btn}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tool 3: NKR Resource Container Utility -->
+                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource InspectorCardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Path Data="{StaticResource GeomNkrArchive}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NkrUtility_Title}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NkrUtility_Desc}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14"/>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Command="{Binding UnpackNkrCommand}" Content="{DynamicResource Loc_Tool_NkrUtility_Btn}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tool 4: Audio Converter & Exporter -->
+                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource InspectorCardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Path Data="{StaticResource GeomAudioWave}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Tool_AudioConverter_Title}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_AudioConverter_Desc}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14"/>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Command="{Binding OpenAudioConverterCommand}" Content="{DynamicResource Loc_Tool_AudioConverter_Btn}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tool 5: NICNT Creator -->
+                <Border Grid.Row="4" Grid.Column="0" Style="{StaticResource InspectorCardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Path Data="{StaticResource GeomNicntArchive}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NicntCreator_Title}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NicntCreator_Desc}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14"/>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Command="{Binding CreateNicntCommand}" Content="{DynamicResource Loc_Tool_NicntCreator_Btn}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tool 6: NICNT Container & XML Editor -->
+                <Border Grid.Row="4" Grid.Column="2" Style="{StaticResource InspectorCardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Path Data="{StaticResource GeomSettings}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NicntEditor_Title}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_NicntEditor_Desc}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,14"/>
+                        <Button Style="{StaticResource ToolActionButtonStyle}" Command="{Binding EditNicntCommand}" Content="{DynamicResource Loc_Tool_NicntEditor_Btn}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tool 7: Update Key Database (nklibs.db) -->
+                <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource InspectorCardStyle}" Margin="0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <Path Data="{StaticResource GeomRefresh}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Loc_Tool_DbUpdater_Title}" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                <Border Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Loc_Tools_DbBadge}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Tool_DbUpdater_Desc}"
+                                       TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource ToolActionButtonStyle}" Command="{Binding UpdateKeyDatabaseCommand}" Content="{DynamicResource Loc_Tool_DbUpdater_Btn}" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

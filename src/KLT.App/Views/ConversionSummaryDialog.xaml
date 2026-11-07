@@ -1,0 +1,152 @@
+<Window x:Class="KLT.App.Views.ConversionSummaryDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="KLT — Conversion Summary"
+        Height="570" Width="740" MinHeight="520" MinWidth="680"
+        Icon="pack://application:,,,/KuLT;component/Resources/app.ico"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        ShowInTaskbar="False"
+        Background="{StaticResource BackgroundBrush}"
+        BorderBrush="{DynamicResource BorderLightBrush}"
+        BorderThickness="1">
+
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" /> <!-- 0: Header -->
+            <RowDefinition Height="Auto" /> <!-- 1: KPI Summary Cards -->
+            <RowDefinition Height="*" />    <!-- 2: Details Card -->
+            <RowDefinition Height="Auto" /> <!-- 3: Actions Bottom Row -->
+        </Grid.RowDefinitions>
+
+        <!-- 0: HEADER -->
+        <Border Grid.Row="0" Margin="0,0,0,18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <Border Width="24" Height="24" CornerRadius="12" Background="#14241C" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1.5" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <Path Data="{StaticResource GeomCheck}" Stroke="{StaticResource SuccessBrush}" StrokeThickness="2.2" Stretch="Uniform" Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="{DynamicResource Loc_Summary_Title}" FontSize="18" FontWeight="Black" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_Summary_Subtitle}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="34,0,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource Loc_Summary_SuccessBadge}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- 1: 4 KEY PERFORMANCE METRIC CARDS -->
+        <Grid Grid.Row="1" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="1.15*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- KPI 1: Original Size -->
+            <Border Grid.Column="0" CornerRadius="6" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_Summary_OriginalSize}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="TxtOriginalSize" Text="12.4 GB" FontSize="16" FontWeight="Black" Foreground="{StaticResource TextPrimaryBrush}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- KPI 2: Converted Size -->
+            <Border Grid.Column="2" CornerRadius="6" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_Summary_ConvertedSize}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="TxtConvertedSize" Text="7.1 GB" FontSize="16" FontWeight="Black" Foreground="{DynamicResource AccentHoverBrush}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- KPI 3: Space Saved -->
+            <Border Grid.Column="4" CornerRadius="6" Background="#14241C" BorderBrush="{StaticResource SuccessBrush}" BorderThickness="1" Padding="12,8">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_Summary_SpaceSaved}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                    <TextBlock x:Name="TxtSpaceSaved" Text="-42.7%" FontSize="18" FontWeight="Black" Foreground="{StaticResource SuccessBrush}"/>
+                    <TextBlock x:Name="TxtSpaceSavedBytes" Text="-5.3 GB" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Opacity="0.9"/>
+                </StackPanel>
+            </Border>
+
+            <!-- KPI 4: Time Elapsed -->
+            <Border Grid.Column="6" CornerRadius="6" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_Summary_TimeElapsed}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="TxtTimeElapsed" Text="00:02:15" FontSize="16" FontWeight="Black" Foreground="{StaticResource TextPrimaryBrush}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 2: DETAILED METRICS & LOCATION CARD -->
+        <Border Grid.Row="2" Style="{StaticResource InspectorCardStyle}" Margin="0,0,0,18" Padding="16,14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Row 0: Library Name -->
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource Loc_Summary_Library}" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10"/>
+                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="TxtLibraryName" Text="Symphony Series" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                <!-- Row 1: Target Destination -->
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource Loc_ConvertStudio_DestLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TxtDestinationFolder" Text="D:\Converted\Symphony" Foreground="{DynamicResource AccentHoverBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="0,0,0,10"/>
+
+                <!-- Row 2: Rebuilt Monoliths & Converted Samples -->
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource Loc_Summary_Monoliths}" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10"/>
+                <WrapPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,10">
+                    <TextBlock x:Name="TxtMonoliths" Text="4 NKX containers" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    <TextBlock Text=" • " Foreground="{StaticResource TextMutedBrush}" Margin="4,0"/>
+                    <TextBlock x:Name="TxtSamples" Text="1,842 audio samples" Foreground="{StaticResource TextSecondaryBrush}"/>
+                </WrapPanel>
+
+                <!-- Row 3: Dummies Inserted & .NKI Safety -->
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource Loc_Summary_DummiesInserted}" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10"/>
+                <WrapPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,10">
+                    <TextBlock x:Name="TxtDummies" Text="0 dummy placeholders" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                    <TextBlock Text=" • " Foreground="{StaticResource TextMutedBrush}" Margin="4,0"/>
+                    <TextBlock Text="{DynamicResource Loc_Summary_NkiUntouched}" Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
+                </WrapPanel>
+
+                <!-- Row 4: Status Note -->
+                <Border Grid.Row="4" Grid.ColumnSpan="2" CornerRadius="6" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,8" Margin="0,6,0,0" VerticalAlignment="Bottom">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Loc_Summary_ZeroErrors}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- 3: ACTIONS BOTTOM BAR -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource ToolActionButtonStyle}" Command="{Binding OpenDestinationCommand, RelativeSource={RelativeSource AncestorType=Window}}" Content="{DynamicResource Loc_Summary_OpenFolder}" HorizontalAlignment="Left"/>
+            <Button Grid.Column="1" Style="{StaticResource ToolbarButtonStyle}" Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=Window}}" Content="{DynamicResource Loc_Summary_Close}" Background="{StaticResource SurfaceElevatedBrush}" Padding="18,7"/>
+        </Grid>
+    </Grid>
+</Window>

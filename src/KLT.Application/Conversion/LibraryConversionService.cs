@@ -1,0 +1,743 @@
+namespace KLT.Application.Conversion;
+
+using System;
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using ConNCW.Core.Models;
+using ConNCW.Core.Ncw;
+using ConNCW.Core.Resampler;
+using ConNCW.Core.Signatures;
+using ConNCW.Core.Wav;
+using KLT.Application.Tasks;
+using NKXTool.Core;
+using NKXTool.Core.Common;
+using NKXTool.Core.Containers.Nkx;
+
+/// <summary>
+/// High-performance Kontakt Library Conversion Engine.
+/// Provides full functional parity with LiTE Converter v4:
+/// - Mode 1: Simple 1:1 structural copy (24-bit -> 16-bit dithered)
+/// - Mode 2: Advanced mode (Interactive pause, dummy fill, optional monolith merging)
+/// - Mode 3: Sequential multi-library queue processing
+/// - Mode 4: Strip material & insert silent NCW dummies (native bit depth kept)
+/// </summary>
+public sealed class LibraryConversionService
+{
+    private static readonly Lazy<SignatureStore> _signatures = new(() =>
+    {
+        string baseDir = AppContext.BaseDirectory;
+        string[] probes =
+        [
+            Path.Combine(baseDir, "Signatures", "signatures.json"),
+            Path.Combine(baseDir, "signatures.json"),
+            @"D:\Docs\GitHub\conNCW-NG\src\ConNCW.Core\Signatures\signatures.json"
+        ];
+        foreach (var p in probes)
+        {
+            if (File.Exists(p)) return new SignatureStore(p);
+        }
+        return new SignatureStore([]);
+    });
+
+    private static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".ncw", ".wav"
+    };
+
+    public async Task<LibraryConversionResult> ConvertLibraryAsync(
+        LibraryConversionOptions options,
+        IProgress<TaskProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var sw = Stopwatch.StartNew();
+        var result = new LibraryConversionResult();
+
+        string srcDir = Path.GetFullPath(options.SourceDirectory);
+        string dstDir = Path.GetFullPath(options.DestinationDirectory);
+
+        if (options.CreateSubfolderInDestination)
+        {
+            string libFolder = Path.GetFileName(srcDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            string dstFolder = Path.GetFileName(dstDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (!string.IsNullOrEmpty(libFolder) && !string.Equals(libFolder, dstFolder, StringComparison.OrdinalIgnoreCase))
+            {
+                dstDir = Path.Combine(dstDir, libFolder);
+            }
+        }
+
+        if (!Directory.Exists(srcDir))
+            throw new DirectoryNotFoundException($"Source library directory not found: {srcDir}");
+
+        if (string.Equals(srcDir, dstDir, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Source and Destination directories must be different to prevent corrupting the original library.");
+
+        Directory.CreateDirectory(dstDir);
+
+        progress?.Report(new TaskProgress
+        {
+            Message = $"Scanning library assets in '{Path.GetFileName(srcDir)}'..."
+        });
+
+        // 1. Scan directory assets
+        var allSourceFiles = Directory.GetFiles(srcDir, "*.*", SearchOption.AllDirectories).ToList();
+        var nkxFiles = allSourceFiles
+            .Where(f => f.EndsWith(".nkx", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".nks", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(f => f)
+            .ToList();
+
+        var looseAudioFiles = allSourceFiles
+            .Where(f => AudioExtensions.Contains(Path.GetExtension(f)))
+            .OrderBy(f => f)
+            .ToList();
+
+        var externalFiles = allSourceFiles
+            .Where(f => !f.EndsWith(".nkx", StringComparison.OrdinalIgnoreCase) &&
+                        !f.EndsWith(".nks", StringComparison.OrdinalIgnoreCase) &&
+                        !AudioExtensions.Contains(Path.GetExtension(f)))
+            .OrderBy(f => f)
+            .ToList();
+
+        result.SourceTotalBytes = allSourceFiles.Sum(f => new FileInfo(f).Length);
+
+        // Path length check
+        if (options.CheckPathLengths)
+        {
+            foreach (var f in allSourceFiles)
+            {
+                string rel = Path.GetRelativePath(srcDir, f);
+                string prospectiveDst = Path.Combine(dstDir, rel);
+                if (prospectiveDst.Length > 245)
+                {
+                    string warn = $"Path length warning ({prospectiveDst.Length} chars): {rel}";
+                    result.Warnings.Add(warn);
+                }
+            }
+        }
+
+        // 2. Monolith Archives Processing
+        if (options.MergeAllMonoliths && (nkxFiles.Count > 0 || looseAudioFiles.Count > 0))
+        {
+            await ProcessMergeAllModeAsync(nkxFiles, looseAudioFiles, srcDir, dstDir, options, result, progress, cancellationToken);
+        }
+        else
+        {
+            // Strict 1:1 Monolith mode (Modes 1, 2 without merge, 3, 4)
+            for (int i = 0; i < nkxFiles.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var nkx = nkxFiles[i];
+                string relNkx = Path.GetRelativePath(srcDir, nkx);
+                string targetNkx = Path.Combine(dstDir, relNkx);
+
+                progress?.Report(new TaskProgress
+                {
+                    ItemsProcessed = i + 1,
+                    TotalItems = nkxFiles.Count,
+                    CurrentItemName = Path.GetFileName(nkx),
+                    Message = $"Processing monolith [{i + 1}/{nkxFiles.Count}]: {Path.GetFileName(nkx)}"
+                });
+
+                await ProcessSingleMonolithAsync(nkx, targetNkx, options, result, progress, cancellationToken);
+                result.MonolithsProcessed++;
+            }
+
+            // Process loose audio files outside monoliths
+            if (looseAudioFiles.Count > 0)
+            {
+                await ProcessLooseAudioAsync(looseAudioFiles, srcDir, dstDir, options, result, progress, cancellationToken);
+            }
+        }
+
+        // 3. Copy External Non-Audio Files (.nki, .nkr, .nicnt, wallpapers, documents)
+        progress?.Report(new TaskProgress
+        {
+            Message = "Copying non-audio library assets (.nki, .nkr, .nicnt, wallpapers)..."
+        });
+
+        int nonAudioCopied = 0;
+        foreach (var item in externalFiles)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Skip obsolete .nkc cache files if monoliths were merged
+            if (options.MergeAllMonoliths && item.EndsWith(".nkc", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string rel = Path.GetRelativePath(srcDir, item);
+            string targetPath = Path.Combine(dstDir, rel);
+            string? dir = Path.GetDirectoryName(targetPath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            File.Copy(item, targetPath, overwrite: true);
+            nonAudioCopied++;
+        }
+        result.ExternalFilesCopied = nonAudioCopied;
+
+        // 4. Calculate Final Destination Total Bytes and Savings
+        if (Directory.Exists(dstDir))
+        {
+            var dstFiles = Directory.GetFiles(dstDir, "*.*", SearchOption.AllDirectories);
+            result.DestinationTotalBytes = dstFiles.Sum(f => new FileInfo(f).Length);
+        }
+
+        sw.Stop();
+        result.Elapsed = sw.Elapsed;
+        result.IsSuccess = result.Errors.Count == 0;
+
+        string summary = $"Library conversion completed in {result.Elapsed.TotalSeconds:F1}s: " +
+                         $"{result.MonolithsProcessed} monolith(s), {result.AudioSamplesConverted} sample(s) converted, " +
+                         $"{result.DummiesInserted} dummy placeholder(s) inserted. Space saved: {result.SizeSavingsPercent:F1}%.";
+
+        progress?.Report(new TaskProgress
+        {
+            Percentage = 100,
+            Message = summary
+        });
+
+        return result;
+    }
+
+    private async Task ProcessSingleMonolithAsync(
+        string sourceNkxPath,
+        string destinationNkxPath,
+        LibraryConversionOptions options,
+        LibraryConversionResult result,
+        IProgress<TaskProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        string? targetDir = Path.GetDirectoryName(destinationNkxPath);
+        if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
+        {
+            Directory.CreateDirectory(targetDir);
+        }
+
+        // Create isolated staging directory for unpacking and repacking
+        string stagingDir = Path.Combine(targetDir ?? Path.GetTempPath(), $"_klt_tmp_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(stagingDir);
+
+        try
+        {
+            using var archive = NkxArchive.Open(sourceNkxPath);
+            var entries = archive.Entries.Where(e => !e.IsDirectory).ToList();
+            var audioEntries = entries.Where(e => IsAudioEntry(e.RelativePath)).ToList();
+            var nonAudioEntries = entries.Where(e => !IsAudioEntry(e.RelativePath)).ToList();
+
+            // Store initial audio inventory (RelativePath -> ChannelCount) for dummy fill verification
+            var initialInventory = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            object archiveLock = new();
+            int maxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount);
+            var parallelOptions = new ParallelOptions
+            {
+                MaxDegreeOfParallelism = maxDegreeOfParallelism,
+                CancellationToken = cancellationToken
+            };
+
+            int processedAudio = 0;
+            int localAudioConverted = 0;
+            int localAudioPreserved = 0;
+            int localDummies = 0;
+
+            // Extract and convert audio in RAM
+            await Parallel.ForEachAsync(audioEntries, parallelOptions, async (entry, ct) =>
+            {
+                ct.ThrowIfCancellationRequested();
+
+                byte[] entryBytes;
+                lock (archiveLock)
+                {
+                    using var stream = archive.OpenEntryStream(entry);
+                    entryBytes = new byte[entry.Size];
+                    int totalRead = 0;
+                    while (totalRead < entry.Size)
+                    {
+                        int r = stream.Read(entryBytes, totalRead, (int)entry.Size - totalRead);
+                        if (r <= 0) break;
+                        totalRead += r;
+                    }
+                }
+
+                int channels = ProbeChannels(entryBytes, entry.RelativePath);
+                string normalizedRel = entry.RelativePath.Replace('/', Path.DirectorySeparatorChar);
+                initialInventory[normalizedRel] = channels;
+
+                string destPath = Path.Combine(stagingDir, normalizedRel);
+                string? destSubDir = Path.GetDirectoryName(destPath);
+                if (!string.IsNullOrEmpty(destSubDir) && !Directory.Exists(destSubDir))
+                {
+                    Directory.CreateDirectory(destSubDir);
+                }
+
+                if (options.WorkflowMode == ConversionWorkflowMode.Strip)
+                {
+                    // Mode 4: Preserve native audio payload without dither
+                    File.WriteAllBytes(destPath, entryBytes);
+                    Interlocked.Increment(ref localAudioPreserved);
+                }
+                else
+                {
+                    // Mode 1, 2, 3: Convert 24-bit to 16-bit dithered NCW
+                    try
+                    {
+                        ConvertAudioBytesTo16BitNcw(entryBytes, entry.RelativePath, destPath, options.ReSamplerProfileId);
+                        Interlocked.Increment(ref localAudioConverted);
+                    }
+                    catch (Exception ex)
+                    {
+                        // In case of corrupt audio, insert dummy placeholder if dummy fill is enabled
+                        if (options.EnableDummyFill)
+                        {
+                            DummyAssetProvider.WriteDummyNcw(destPath, channels);
+                            Interlocked.Increment(ref localDummies);
+                            result.Warnings.Add($"Corrupt sample '{entry.RelativePath}' replaced with silent dummy NCW: {ex.Message}");
+                        }
+                        else
+                        {
+                            throw;
+                        }
+                    }
+                }
+
+                int currentCount = Interlocked.Increment(ref processedAudio);
+                if (currentCount % 25 == 0 || currentCount == audioEntries.Count)
+                {
+                    progress?.Report(new TaskProgress
+                    {
+                        ItemsProcessed = currentCount,
+                        TotalItems = audioEntries.Count,
+                        CurrentItemName = Path.GetFileName(entry.RelativePath),
+                        Message = $"Converted audio [{currentCount}/{audioEntries.Count}] from {Path.GetFileName(sourceNkxPath)}"
+                    });
+                }
+            });
+
+            result.AudioSamplesConverted += localAudioConverted;
+            result.AudioSamplesPreserved += localAudioPreserved;
+            result.DummiesInserted += localDummies;
+
+            // Extract non-audio entries directly to staging
+            foreach (var nonAudio in nonAudioEntries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string normalizedRel = nonAudio.RelativePath.Replace('/', Path.DirectorySeparatorChar);
+                string destPath = Path.Combine(stagingDir, normalizedRel);
+                string? destSubDir = Path.GetDirectoryName(destPath);
+                if (!string.IsNullOrEmpty(destSubDir) && !Directory.Exists(destSubDir))
+                {
+                    Directory.CreateDirectory(destSubDir);
+                }
+
+                using var stream = archive.OpenEntryStream(nonAudio);
+                using var outFs = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                await stream.CopyToAsync(outFs, cancellationToken);
+            }
+
+            // Interactive Pause (Mode 2 Advanced or Mode 4 Strip)
+            if (options.PauseAfterNkx && options.PauseHandler != null)
+            {
+                var pauseCtx = new PauseContext(Path.GetFileNameWithoutExtension(sourceNkxPath), stagingDir, entries.Count);
+                progress?.Report(new TaskProgress
+                {
+                    Message = $"Interactive pause active for '{Path.GetFileName(sourceNkxPath)}'. Waiting for user input..."
+                });
+
+                var pauseResult = await options.PauseHandler(pauseCtx);
+                if (pauseResult.Action == PauseAction.Cancel)
+                {
+                    throw new OperationCanceledException("Conversion cancelled during interactive pause.");
+                }
+            }
+
+            // Dummy Fill check: Replace any manually stripped or deleted samples with silent dummies
+            if (options.EnableDummyFill)
+            {
+                int dummiesAdded = 0;
+                foreach (var kvp in initialInventory)
+                {
+                    string expectedPath = Path.Combine(stagingDir, kvp.Key);
+                    // Also check .ncw extension
+                    string expectedNcw = Path.ChangeExtension(expectedPath, ".ncw");
+
+                    if (!File.Exists(expectedPath) && !File.Exists(expectedNcw))
+                    {
+                        DummyAssetProvider.WriteDummyNcw(expectedNcw, kvp.Value);
+                        dummiesAdded++;
+                    }
+                }
+
+                if (dummiesAdded > 0)
+                {
+                    result.DummiesInserted += dummiesAdded;
+                    progress?.Report(new TaskProgress
+                    {
+                        Message = $"Inserted {dummiesAdded} dummy placeholder(s) for missing samples."
+                    });
+                }
+            }
+
+            // Repack monolith using NkxArchiveWriter
+            progress?.Report(new TaskProgress
+            {
+                Message = $"Repacking monolith container '{Path.GetFileName(destinationNkxPath)}'..."
+            });
+
+            string? rootDirName = entries.FirstOrDefault()?.RelativePath?.Split(['\\', '/']).FirstOrDefault();
+
+            var packOptions = new NkxArchiveWriter.PackOptions
+            {
+                SourcePathOrFileList = stagingDir,
+                OutputFilePath = destinationNkxPath,
+                RootDirectoryName = !string.IsNullOrWhiteSpace(rootDirName) ? rootDirName : "Samples",
+                MaxVolumeSize = NkxArchiveWriter.DefaultMaxVolumeBytes
+            };
+
+            var packProgress = new Progress<ExtractionProgress>(ep =>
+            {
+                progress?.Report(new TaskProgress
+                {
+                    ItemsProcessed = ep.ProcessedFiles,
+                    TotalItems = ep.TotalFiles,
+                    Message = $"Packing '{Path.GetFileName(destinationNkxPath)}' ({ep.ProcessedFiles}/{ep.TotalFiles})..."
+                });
+            });
+
+            var packResult = await NkxArchiveWriter.PackAsync(packOptions, packProgress, cancellationToken);
+            if (!packResult.IsSuccess)
+            {
+                throw new InvalidOperationException($"Failed to repack archive '{destinationNkxPath}'. Failed files: {packResult.FailedFiles.Count}");
+            }
+        }
+        finally
+        {
+            if (options.CleanWorkFiles && Directory.Exists(stagingDir))
+            {
+                try
+                {
+                    Directory.Delete(stagingDir, recursive: true);
+                }
+                catch { }
+            }
+        }
+    }
+
+    private async Task ProcessMergeAllModeAsync(
+        List<string> nkxFiles,
+        List<string> looseAudioFiles,
+        string sourceDir,
+        string destinationDir,
+        LibraryConversionOptions options,
+        LibraryConversionResult result,
+        IProgress<TaskProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        string stagingDir = Path.Combine(destinationDir, $"_klt_merge_staging_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(stagingDir);
+
+        try
+        {
+            var initialInventory = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            // 1. Unpack all monoliths into central staging directory
+            foreach (var nkx in nkxFiles)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                using var archive = NkxArchive.Open(nkx);
+                var entries = archive.Entries.Where(e => !e.IsDirectory).ToList();
+
+                foreach (var entry in entries)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    string normalizedRel = entry.RelativePath.Replace('/', Path.DirectorySeparatorChar);
+                    string destPath = Path.Combine(stagingDir, normalizedRel);
+                    string? dir = Path.GetDirectoryName(destPath);
+                    if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+
+                    using var stream = archive.OpenEntryStream(entry);
+                    byte[] bytes = new byte[entry.Size];
+                    int totalRead = 0;
+                    while (totalRead < entry.Size)
+                    {
+                        int r = stream.Read(bytes, totalRead, (int)entry.Size - totalRead);
+                        if (r <= 0) break;
+                        totalRead += r;
+                    }
+
+                    if (IsAudioEntry(entry.RelativePath))
+                    {
+                        int channels = ProbeChannels(bytes, entry.RelativePath);
+                        initialInventory[normalizedRel] = channels;
+
+                        if (options.WorkflowMode == ConversionWorkflowMode.Strip)
+                        {
+                            File.WriteAllBytes(destPath, bytes);
+                            result.AudioSamplesPreserved++;
+                        }
+                        else
+                        {
+                            ConvertAudioBytesTo16BitNcw(bytes, entry.RelativePath, destPath, options.ReSamplerProfileId);
+                            result.AudioSamplesConverted++;
+                        }
+                    }
+                    else
+                    {
+                        File.WriteAllBytes(destPath, bytes);
+                    }
+                }
+                result.MonolithsProcessed++;
+            }
+
+            // 2. Add loose audio files
+            foreach (var loose in looseAudioFiles)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                string rel = Path.GetRelativePath(sourceDir, loose);
+                string destPath = Path.Combine(stagingDir, rel);
+                string? dir = Path.GetDirectoryName(destPath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
+                byte[] bytes = File.ReadAllBytes(loose);
+                int channels = ProbeChannels(bytes, loose);
+                initialInventory[rel] = channels;
+
+                if (options.WorkflowMode == ConversionWorkflowMode.Strip)
+                {
+                    File.WriteAllBytes(destPath, bytes);
+                    result.AudioSamplesPreserved++;
+                }
+                else
+                {
+                    ConvertAudioBytesTo16BitNcw(bytes, loose, destPath, options.ReSamplerProfileId);
+                    result.AudioSamplesConverted++;
+                }
+            }
+
+            // 3. Interactive Pause (Mode 2 or Mode 4)
+            if (options.PauseAfterNkx && options.PauseHandler != null)
+            {
+                var pauseCtx = new PauseContext(options.MergeBaseName, stagingDir, initialInventory.Count);
+                var pauseResult = await options.PauseHandler(pauseCtx);
+                if (pauseResult.Action == PauseAction.Cancel)
+                {
+                    throw new OperationCanceledException("Conversion cancelled during interactive pause.");
+                }
+            }
+
+            // 4. Dummy Fill check
+            if (options.EnableDummyFill)
+            {
+                int dummiesAdded = 0;
+                foreach (var kvp in initialInventory)
+                {
+                    string expectedPath = Path.Combine(stagingDir, kvp.Key);
+                    string expectedNcw = Path.ChangeExtension(expectedPath, ".ncw");
+
+                    if (!File.Exists(expectedPath) && !File.Exists(expectedNcw))
+                    {
+                        DummyAssetProvider.WriteDummyNcw(expectedNcw, kvp.Value);
+                        dummiesAdded++;
+                    }
+                }
+                result.DummiesInserted += dummiesAdded;
+            }
+
+            // 5. Repack central monolith
+            string finalArchiveDest = Path.Combine(destinationDir, $"{options.MergeBaseName}.nkx");
+            var packOptions = new NkxArchiveWriter.PackOptions
+            {
+                SourcePathOrFileList = stagingDir,
+                OutputFilePath = finalArchiveDest,
+                MaxVolumeSize = NkxArchiveWriter.DefaultMaxVolumeBytes
+            };
+
+            await NkxArchiveWriter.PackAsync(packOptions, null, cancellationToken);
+        }
+        finally
+        {
+            if (options.CleanWorkFiles && Directory.Exists(stagingDir))
+            {
+                try
+                {
+                    Directory.Delete(stagingDir, recursive: true);
+                }
+                catch { }
+            }
+        }
+    }
+
+    private async Task ProcessLooseAudioAsync(
+        List<string> looseAudioFiles,
+        string sourceDir,
+        string destinationDir,
+        LibraryConversionOptions options,
+        LibraryConversionResult result,
+        IProgress<TaskProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        int maxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount);
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = maxDegreeOfParallelism,
+            CancellationToken = cancellationToken
+        };
+
+        int count = 0;
+        int localLooseConverted = 0;
+        int localLoosePreserved = 0;
+        int localLooseDummies = 0;
+
+        await Parallel.ForEachAsync(looseAudioFiles, parallelOptions, async (audioFile, ct) =>
+        {
+            ct.ThrowIfCancellationRequested();
+            string rel = Path.GetRelativePath(sourceDir, audioFile);
+            string targetPath = Path.Combine(destinationDir, rel);
+
+            // In LiTE Converter, loose audio files are saved as .ncw
+            targetPath = Path.ChangeExtension(targetPath, ".ncw");
+
+            string? dir = Path.GetDirectoryName(targetPath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            byte[] bytes = await File.ReadAllBytesAsync(audioFile, ct);
+            int channels = ProbeChannels(bytes, audioFile);
+
+            if (options.WorkflowMode == ConversionWorkflowMode.Strip)
+            {
+                await File.WriteAllBytesAsync(targetPath, bytes, ct);
+                Interlocked.Increment(ref localLoosePreserved);
+            }
+            else
+            {
+                try
+                {
+                    ConvertAudioBytesTo16BitNcw(bytes, audioFile, targetPath, options.ReSamplerProfileId);
+                    Interlocked.Increment(ref localLooseConverted);
+                }
+                catch (Exception ex)
+                {
+                    if (options.EnableDummyFill)
+                    {
+                        DummyAssetProvider.WriteDummyNcw(targetPath, channels);
+                        Interlocked.Increment(ref localLooseDummies);
+                        result.Warnings.Add($"Corrupt loose sample '{rel}' replaced with silent dummy NCW: {ex.Message}");
+                    }
+                    else
+                    {
+                        throw;
+                    }
+                }
+            }
+
+            int cur = Interlocked.Increment(ref count);
+            if (cur % 50 == 0 || cur == looseAudioFiles.Count)
+            {
+                progress?.Report(new TaskProgress
+                {
+                    ItemsProcessed = cur,
+                    TotalItems = looseAudioFiles.Count,
+                    CurrentItemName = Path.GetFileName(audioFile),
+                    Message = $"Converted loose audio [{cur}/{looseAudioFiles.Count}]"
+                });
+            }
+        });
+
+        result.AudioSamplesConverted += localLooseConverted;
+        result.AudioSamplesPreserved += localLoosePreserved;
+        result.DummiesInserted += localLooseDummies;
+    }
+
+    /// <summary>
+    /// Pure in-memory conversion of audio bytes (.ncw or .wav) to 16-bit dithered NCW.
+    /// </summary>
+    private static void ConvertAudioBytesTo16BitNcw(byte[] inputBytes, string fileName, string destinationNcwPath, int ditherProfile)
+    {
+        string ext = Path.GetExtension(fileName).ToLowerInvariant();
+        using var ms = new MemoryStream(inputBytes, writable: false);
+
+        WavFile wav;
+        if (ext == ".ncw")
+        {
+            var ncw = NcwFile.Open(ms, _signatures.Value, bypassSignature: true);
+            wav = WavFile.FromNcw(ncw);
+        }
+        else
+        {
+            wav = WavFile.Open(ms);
+        }
+
+        // Resample/dither to 16-bit if source is 24-bit or float
+        if (wav.Format.BitsPerSample > 16 || wav.Format.IsFloat)
+        {
+            var resampleOptions = new ResampleOptions
+            {
+                TargetBits = 16,
+                DitherProfile = ditherProfile,
+                DitherAmount = 1.0,
+                DoublePrecision = true
+            };
+            byte[] inWavBytes = wav.ToBytes();
+            byte[] outWavBytes = NativeReSampler.Resample(inWavBytes, resampleOptions, (int)wav.Format.SampleRate);
+            wav = WavFile.FromBytes(outWavBytes);
+        }
+
+        var interleaved = wav.GetInterleavedSamples();
+        var outNcw = NcwFile.FromPcm(wav.Format, interleaved, "01A89ED631010000");
+
+        string? dir = Path.GetDirectoryName(destinationNcwPath);
+        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        outNcw.Save(destinationNcwPath);
+    }
+
+    private static bool IsAudioEntry(string relativePath)
+    {
+        string ext = Path.GetExtension(relativePath);
+        return AudioExtensions.Contains(ext);
+    }
+
+    private static int ProbeChannels(byte[] bytes, string fileName)
+    {
+        if (bytes.Length < 24) return 2;
+        string ext = Path.GetExtension(fileName).ToLowerInvariant();
+
+        try
+        {
+            if (ext == ".ncw")
+            {
+                // In NCW, channels is uint16 at offset 8
+                ushort ch = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(8, 2));
+                if (ch == 1 || ch == 2) return ch;
+            }
+            else if (ext == ".wav")
+            {
+                // In standard WAV PCM, channels is uint16 at offset 22
+                ushort ch = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(22, 2));
+                if (ch == 1 || ch == 2) return ch;
+            }
+        }
+        catch { }
+
+        return 2;
+    }
+}

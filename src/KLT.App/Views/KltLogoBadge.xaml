@@ -1,0 +1,39 @@
+<UserControl x:Class="KLT.App.Views.KltLogoBadge"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Width="44" Height="44">
+    <Border CornerRadius="8"
+            Background="{StaticResource SurfaceBrush}"
+            BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="1"
+            SnapsToDevicePixels="True">
+        <Grid>
+            <!-- Subtle accent corner indicator (Kontakt 8 hardware style) -->
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Width="6" Height="6" CornerRadius="0,7,0,4"
+                    Background="{DynamicResource AccentBrush}" Margin="0,0,0,0"/>
+
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,2,0,0">
+                <TextBlock Text="KuLT"
+                           FontSize="12"
+                           FontWeight="Black"
+                           FontFamily="Segoe UI Black, Arial Black, Trebuchet MS"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center"/>
+                <!-- Minimalist Kontakt 8 status strip -->
+                <Grid Width="24" Height="2.5" Margin="0,1.5,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="2" />
+                        <ColumnDefinition Width="6" />
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Grid.Column="0" Fill="{DynamicResource AccentBrush}" RadiusX="1" RadiusY="1"/>
+                    <Rectangle Grid.Column="2" Fill="{StaticResource TextMutedBrush}" RadiusX="1" RadiusY="1"/>
+                </Grid>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

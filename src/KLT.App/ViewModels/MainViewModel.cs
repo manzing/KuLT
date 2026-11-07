@@ -1,0 +1,883 @@
+namespace KLT.App.ViewModels;
+
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using KLT.App.Themes;
+using KLT.App.Views;
+using KLT.Application.Audio;
+using KLT.Application.Explorer;
+using KLT.Application.Extraction;
+using KLT.Application.Tasks;
+using NKXTool.Core;
+using NKXTool.Core.Common;
+using NKXTool.Core.Containers.Nkx;
+using NKXTool.Core.Cryptography;
+
+public partial class MainViewModel : ObservableObject
+{
+    public string AppTitle => "KLT — Kontakt Library Toolkit";
+
+    public ExplorerViewModel Explorer { get; }
+    public InspectorViewModel Inspector { get; }
+    public AudioPlayerViewModel AudioPlayer { get; }
+
+    public ConvertStudioViewModel ConvertStudio { get; }
+    public BatchViewModel BatchStudio { get; }
+    public ToolsViewModel ToolsStudio { get; }
+    public SettingsViewModel SettingsVm { get; }
+    public TaskQueueViewModel TaskQueueVm { get; }
+
+    [ObservableProperty]
+    private AppMode _currentMode = AppMode.Browser;
+
+    [ObservableProperty]
+    private object _currentViewModel = null!;
+
+    [ObservableProperty]
+    private string _statusText = "Ready";
+
+    [ObservableProperty]
+    private NavigationNode? _selectedNavNode;
+
+    private NavigationNode _quickAccessNode = null!;
+
+    public ObservableCollection<NavigationNode> NavigationNodes { get; } = new();
+
+    public MainViewModel()
+    {
+        var explorerService = new ExplorerService();
+        AudioPlayer = new AudioPlayerViewModel();
+        Inspector = new InspectorViewModel(explorerService, AudioPlayer);
+        Explorer = new ExplorerViewModel(explorerService, Inspector, AudioPlayer);
+
+        ConvertStudio = new ConvertStudioViewModel();
+        BatchStudio = new BatchViewModel();
+        ToolsStudio = new ToolsViewModel();
+        ToolsStudio.OnOpenAudioConverter = (src) => ExportAudio(src);
+        ToolsStudio.OnUnpackNkx = () => ExecuteExtractArchives(openEmpty: true);
+        ToolsStudio.OnPackNkx = () => PackNkx();
+        ToolsStudio.OnUnpackNkr = () => OpenNkrUtility();
+        ToolsStudio.OnCreateNicnt = () => GenerateNicnt();
+        ToolsStudio.OnEditNicnt = () => EditNicnt();
+        ToolsStudio.OnUpdateKeyDatabase = () => UpdateKeyDatabase();
+        SettingsVm = new SettingsViewModel();
+        TaskQueueVm = new TaskQueueViewModel();
+
+        var settings = ThemeManager.LoadSettings();
+        ThemeManager.ApplyAccent(settings.AccentColorName);
+        KLT.App.Localization.LocalizationManager.Instance.SetLanguage(settings.Language);
+        ConvertStudio.ApplySettings(settings);
+        SettingsVm.OnSettingsUpdated = (updated) =>
+        {
+            ConvertStudio.ApplySettings(updated);
+        };
+        CurrentMode = settings.StartupMode;
+        CurrentViewModel = ResolveViewModel(CurrentMode);
+
+        InitializeNavigationTree();
+    }
+
+    private object ResolveViewModel(AppMode mode) => mode switch
+    {
+        AppMode.Browser => this,
+        AppMode.Convert => ConvertStudio,
+        AppMode.Batch => BatchStudio,
+        AppMode.Tools => ToolsStudio,
+        AppMode.Settings => SettingsVm,
+        _ => this
+    };
+
+    partial void OnCurrentModeChanged(AppMode value)
+    {
+        CurrentViewModel = ResolveViewModel(value);
+    }
+
+    public async Task InitializeAsync()
+    {
+        string? cliTarget = GetCommandLineTarget();
+
+        if (!string.IsNullOrEmpty(cliTarget))
+        {
+            CurrentMode = AppMode.Browser;
+            StatusText = $"Opening {Path.GetFileName(cliTarget)}...";
+            await Explorer.OpenTargetAsync(cliTarget);
+            StatusText = $"Opened {Path.GetFileName(cliTarget)}";
+            return;
+        }
+
+        string testFolder = @"C:\Dev\AI-Workspaces\REA\innkx\Kontakt_files";
+        string startPath = Directory.Exists(testFolder) ? testFolder : string.Empty;
+
+        await Explorer.InitializeAsync(startPath);
+    }
+
+    private static string? GetCommandLineTarget()
+    {
+        return ResolveCommandLineTarget(Environment.GetCommandLineArgs());
+    }
+
+    public static string? ResolveCommandLineTarget(string[] args)
+    {
+        try
+        {
+            if (args.Length <= 1) return null;
+
+            foreach (var arg in args.Skip(1))
+            {
+                if (string.IsNullOrWhiteSpace(arg)) continue;
+                if (arg.StartsWith('-') || arg.StartsWith('/')) continue;
+
+                string cleaned = arg.Trim('"', '\'');
+                if (File.Exists(cleaned) || Directory.Exists(cleaned))
+                {
+                    return Path.GetFullPath(cleaned);
+                }
+            }
+        }
+        catch
+        {
+            // Ignore CLI parsing errors
+        }
+
+        return null;
+    }
+
+    partial void OnSelectedNavNodeChanged(NavigationNode? value)
+    {
+        if (value != null && !string.IsNullOrEmpty(value.Location.DiskPath))
+        {
+            Explorer.Navigate(value.Location);
+        }
+    }
+
+    [RelayCommand]
+    public void SetMode(AppMode mode)
+    {
+        CurrentMode = mode;
+        StatusText = $"Switched to {mode} mode";
+    }
+
+    [RelayCommand]
+    public void SwitchMode(string? modeName)
+    {
+        if (Enum.TryParse<AppMode>(modeName, ignoreCase: true, out var mode))
+        {
+            SetMode(mode);
+        }
+    }
+
+    [RelayCommand]
+    public void OpenConvertStudio()
+    {
+        string? targetPath = Explorer.SelectedItem?.FullPath;
+        if (string.IsNullOrEmpty(targetPath) || !Directory.Exists(targetPath))
+        {
+            targetPath = Explorer.CurrentLocation.DiskPath;
+        }
+
+        if (!string.IsNullOrEmpty(targetPath) && Directory.Exists(targetPath))
+        {
+            ConvertStudio.SetSourceFromBrowser(targetPath);
+        }
+
+        CurrentMode = AppMode.Convert;
+        StatusText = "Switched to Convert Studio";
+    }
+
+    [RelayCommand]
+    public void OpenSettings()
+    {
+        CurrentMode = AppMode.Settings;
+        StatusText = "Settings opened";
+    }
+
+    [RelayCommand]
+    public void ToggleInspector()
+    {
+        Inspector.IsVisible = !Inspector.IsVisible;
+    }
+
+    [RelayCommand]
+    public void ConvertLibrary()
+    {
+        OpenConvertStudio();
+    }
+
+    [RelayCommand]
+    public void ExtractArchives()
+    {
+        ExecuteExtractArchives(openEmpty: false);
+    }
+
+    public void ExecuteExtractArchives(bool openEmpty = false)
+    {
+        // 1. Determine extraction targets and suggestions
+        var candidateArchives = new List<string>();
+        string? suggestedDest = null;
+        string? folderToScan = null;
+        HashSet<string>? selectedInternalEntries = null;
+
+        if (!openEmpty)
+        {
+            bool isInsideArchive = NavigationLocation.IsArchiveFilePath(Explorer.CurrentLocation.DiskPath);
+
+            if (isInsideArchive)
+            {
+                // Inside virtual archive
+                candidateArchives.Add(Explorer.CurrentLocation.DiskPath);
+                suggestedDest = Path.GetDirectoryName(Explorer.CurrentLocation.DiskPath);
+
+                var selItems = Explorer.SelectedItems.Where(i => !i.IsDirectory).ToList();
+                if (selItems.Count > 0)
+                {
+                    selectedInternalEntries = selItems
+                        .Select(i => (i.ArchiveEntry?.RelativePath ?? i.VirtualPath).Replace('\\', '/'))
+                        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                }
+            }
+            else
+            {
+                var selArchives = Explorer.SelectedItems
+                    .Where(i => ExtractionService.IsArchiveFile(i.FullPath))
+                    .Select(i => i.FullPath)
+                    .ToList();
+
+                if (selArchives.Count == 0 && Explorer.SelectedItem != null && ExtractionService.IsArchiveFile(Explorer.SelectedItem.FullPath))
+                {
+                    selArchives.Add(Explorer.SelectedItem.FullPath);
+                }
+
+                if (selArchives.Count > 0)
+                {
+                    candidateArchives = selArchives;
+                    suggestedDest = Path.GetDirectoryName(candidateArchives[0]);
+                }
+                else if (Explorer.SelectedItem?.IsDirectory == true)
+                {
+                    folderToScan = Explorer.SelectedItem.FullPath;
+                    suggestedDest = folderToScan;
+                }
+                else if (!string.IsNullOrEmpty(Explorer.CurrentLocation.DiskPath) && Directory.Exists(Explorer.CurrentLocation.DiskPath))
+                {
+                    folderToScan = Explorer.CurrentLocation.DiskPath;
+                    suggestedDest = folderToScan;
+                }
+            }
+        }
+
+        // 2. Open Extraction Dialog
+        ExtractArchivesDialog dialog = !string.IsNullOrEmpty(folderToScan)
+            ? new ExtractArchivesDialog(folderToScan, suggestedDest)
+            : new ExtractArchivesDialog(candidateArchives, suggestedDest);
+
+        dialog.Owner = System.Windows.Application.Current?.MainWindow;
+        if (dialog.ShowDialog() != true)
+            return;
+
+        var archives = dialog.FinalArchiveList;
+        var options = dialog.Options;
+        if (selectedInternalEntries != null)
+        {
+            options.SelectedInternalEntries = selectedInternalEntries;
+        }
+
+        if (archives.Count == 0) return;
+
+        // 3. Create and enqueue sequential UserTask
+        string title = archives.Count == 1
+            ? $"Extract {Path.GetFileName(archives[0])}"
+            : $"Extract {archives.Count} archives";
+
+        string srcDesc = archives.Count == 1
+            ? Path.GetFileName(archives[0])
+            : $"{archives.Count} archives ({Path.GetFileName(options.DestinationFolder)})";
+
+        var task = new UserTask(
+            title,
+            "Extraction",
+            srcDesc,
+            options.DestinationFolder,
+            async (prog, ct) =>
+            {
+                var service = new ExtractionService();
+                for (int i = 0; i < archives.Count; i++)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var arch = archives[i];
+                    await service.ExtractArchiveAsync(arch, options, prog, ct);
+                }
+            });
+
+        TaskQueue.Default.Enqueue(task);
+        StatusText = $"Enqueued extraction task: {title}";
+    }
+
+    [RelayCommand]
+    public void ExportAudio(string? requestedSource = null)
+    {
+        string? initialSource = requestedSource;
+        if (string.IsNullOrEmpty(initialSource))
+        {
+            var sel = Explorer.SelectedItems.FirstOrDefault();
+            if (sel != null && !string.IsNullOrEmpty(sel.FullPath))
+            {
+                initialSource = sel.FullPath;
+            }
+            else if (!string.IsNullOrEmpty(Explorer.CurrentLocation.DiskPath))
+            {
+                initialSource = Explorer.CurrentLocation.DiskPath;
+            }
+        }
+
+        var dialog = new ExportAudioDialog(initialSource)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        string src = dialog.SourcePath;
+        string dest = dialog.DestinationDirectory;
+        var format = dialog.TargetFormat;
+        int dither = dialog.DitherProfile;
+        bool recursive = dialog.Recursive;
+        bool overwrite = dialog.Overwrite;
+
+        string formatLabel = format switch
+        {
+            AudioExportFormat.Wav24 => "WAV 24-bit",
+            AudioExportFormat.Wav16 => "WAV 16-bit",
+            AudioExportFormat.Flac => "FLAC Lossless",
+            AudioExportFormat.Ncw => "NCW Monolith",
+            _ => format.ToString()
+        };
+
+        string title = File.Exists(src)
+            ? $"Convert {Path.GetFileName(src)} -> {formatLabel}"
+            : $"Convert audio in {Path.GetFileName(src)} -> {formatLabel}";
+
+        var task = new UserTask(
+            title,
+            "Audio Conversion",
+            Path.GetFileName(src),
+            dest,
+            async (prog, ct) =>
+            {
+                var service = new AudioConverterService();
+                if (File.Exists(src))
+                {
+                    string targetExt = AudioConverterService.GetTargetExtension(format, Path.GetExtension(src));
+                    string targetFile = Path.Combine(dest, Path.ChangeExtension(Path.GetFileName(src), targetExt));
+                    await Task.Run(() =>
+                    {
+                        service.ConvertAudioFile(src, targetFile, format, dither);
+                    }, ct);
+                    prog.Report(new TaskProgress
+                    {
+                        ItemsProcessed = 1,
+                        TotalItems = 1,
+                        CurrentItemName = Path.GetFileName(targetFile),
+                        Message = $"Converted {Path.GetFileName(src)} to {Path.GetFileName(targetFile)}"
+                    });
+                }
+                else if (Directory.Exists(src))
+                {
+                    await service.ConvertDirectoryAsync(src, dest, format, dither, recursive, overwrite, prog, ct);
+                }
+            });
+
+        TaskQueue.Default.Enqueue(task);
+        StatusText = $"Enqueued audio conversion: {title}";
+    }
+
+    [RelayCommand]
+    public void ExportFileList()
+    {
+        string? targetArchive = null;
+        if (NavigationLocation.IsArchiveFilePath(Explorer.CurrentLocation.DiskPath))
+        {
+            targetArchive = Explorer.CurrentLocation.DiskPath;
+        }
+        else
+        {
+            var selArchive = Explorer.SelectedItems
+                .FirstOrDefault(i => ExtractionService.IsArchiveFile(i.FullPath));
+            if (selArchive != null)
+            {
+                targetArchive = selArchive.FullPath;
+            }
+        }
+
+        if (string.IsNullOrEmpty(targetArchive) || !File.Exists(targetArchive))
+        {
+            StatusText = "Please select a supported archive (.nkx, .nkr, .nicnt) to export its file list.";
+            return;
+        }
+
+        string archiveName = Path.GetFileNameWithoutExtension(targetArchive);
+        var sfd = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = $"Export File List — {Path.GetFileName(targetArchive)}",
+            Filter = "Text file (*.txt)|*.txt|CSV file (*.csv)|*.csv|All files (*.*)|*.*",
+            FileName = $"{archiveName}_filelist.txt",
+            InitialDirectory = Path.GetDirectoryName(targetArchive)
+        };
+
+        if (sfd.ShowDialog() != true) return;
+
+        string destFile = sfd.FileName;
+        bool isCsv = destFile.EndsWith(".csv", StringComparison.OrdinalIgnoreCase);
+
+        var task = new UserTask(
+            $"Export list for {Path.GetFileName(targetArchive)}",
+            "ListExport",
+            Path.GetFileName(targetArchive),
+            Path.GetFileName(destFile),
+            async (prog, ct) =>
+            {
+                var service = new FileListExportService();
+                await service.ExportFileListAsync(targetArchive, destFile, isCsv, prog, ct);
+            });
+
+        TaskQueue.Default.Enqueue(task);
+        StatusText = $"Enqueued file list export: {Path.GetFileName(destFile)}";
+    }
+
+    [RelayCommand]
+    public void PackNkx(string? sourceFolder = null)
+    {
+        string? initial = sourceFolder;
+        if (string.IsNullOrEmpty(initial))
+        {
+            var sel = Explorer.SelectedItems.FirstOrDefault();
+            if (sel != null && Directory.Exists(sel.FullPath))
+            {
+                initial = sel.FullPath;
+            }
+        }
+
+        var dialog = new RepackNkxDialog(initial)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        string src = dialog.SourceFolder;
+        string dst = dialog.DestinationFile;
+        string root = dialog.RootDirName;
+        long maxVol = dialog.MaxVolumeSize;
+
+        var task = new UserTask(
+            $"Pack NKX: {Path.GetFileName(dst)}",
+            "NkxPack",
+            src,
+            dst,
+            async (prog, ct) =>
+            {
+                var packOptions = new NkxArchiveWriter.PackOptions
+                {
+                    SourcePathOrFileList = src,
+                    OutputFilePath = dst,
+                    RootDirectoryName = root,
+                    MaxVolumeSize = maxVol
+                };
+
+                var packProgress = new Progress<ExtractionProgress>(ep =>
+                {
+                    prog.Report(new TaskProgress
+                    {
+                        ItemsProcessed = ep.ProcessedFiles,
+                        TotalItems = ep.TotalFiles,
+                        CurrentItemName = Path.GetFileName(ep.CurrentFile ?? string.Empty),
+                        Message = $"Packing '{Path.GetFileName(dst)}' ({ep.ProcessedFiles}/{ep.TotalFiles})..."
+                    });
+                });
+
+                var res = await NkxArchiveWriter.PackAsync(packOptions, packProgress, ct);
+                if (!res.IsSuccess)
+                {
+                    throw new InvalidOperationException($"Pack failed. {res.FailedFiles.Count} errors.");
+                }
+            });
+
+        TaskQueue.Default.Enqueue(task);
+        StatusText = $"Enqueued NKX pack task: {Path.GetFileName(dst)}";
+    }
+
+    [RelayCommand]
+    public void GenerateNicnt(string? targetDir = null)
+    {
+        string? initial = targetDir;
+        if (string.IsNullOrEmpty(initial))
+        {
+            var sel = Explorer.SelectedItems.FirstOrDefault();
+            if (sel != null && Directory.Exists(sel.FullPath))
+            {
+                initial = sel.FullPath;
+            }
+            else if (!string.IsNullOrEmpty(Explorer.CurrentLocation.DiskPath) && Directory.Exists(Explorer.CurrentLocation.DiskPath))
+            {
+                initial = Explorer.CurrentLocation.DiskPath;
+            }
+        }
+
+        var dialog = new NicntGeneratorDialog(initial)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+        dialog.ShowDialog();
+    }
+
+    [RelayCommand]
+    public void OpenNkrUtility(string? initialNkrPath = null)
+    {
+        string? initial = initialNkrPath;
+        if (string.IsNullOrEmpty(initial))
+        {
+            var sel = Explorer.SelectedItems.FirstOrDefault(x => x.FullPath.EndsWith(".nkr", StringComparison.OrdinalIgnoreCase));
+            if (sel != null && File.Exists(sel.FullPath))
+            {
+                initial = sel.FullPath;
+            }
+        }
+
+        var dialog = new NkrUtilityDialog(initial)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+        dialog.ShowDialog();
+    }
+
+    [RelayCommand]
+    public void EditNicnt(string? initialNicntPath = null)
+    {
+        string? initial = initialNicntPath;
+        if (string.IsNullOrEmpty(initial))
+        {
+            var sel = Explorer.SelectedItems.FirstOrDefault(x => x.FullPath.EndsWith(".nicnt", StringComparison.OrdinalIgnoreCase) || x.FullPath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase));
+            if (sel != null && File.Exists(sel.FullPath))
+            {
+                initial = sel.FullPath;
+            }
+        }
+
+        var dialog = new NicntEditorDialog(initial)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+        dialog.ShowDialog();
+    }
+
+    [RelayCommand]
+    public void UpdateKeyDatabase()
+    {
+        var dialog = new Views.UpdateDatabaseDialog
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        string baseDir = AppContext.BaseDirectory;
+        string targetDb = Path.Combine(baseDir, NkxKeyDatabase.DefaultDbFileName);
+
+        UserTask task;
+
+        switch (dialog.SelectedSource)
+        {
+            case Views.KeyDatabaseUpdateSource.Online:
+                task = new UserTask(
+                    "Update Key Database (Online phints)",
+                    "DatabaseUpdate",
+                    NkxKeyDatabase.OnlineSourceUrl,
+                    targetDb,
+                    async (prog, ct) =>
+                    {
+                        try
+                        {
+                            prog.Report(new TaskProgress { Message = "Downloading and parsing online product hints from Native Instruments..." });
+                            var result = await NkxKeyDatabase.UpdateFromOnlinePhintsAsync(targetDb, ct);
+                            prog.Report(new TaskProgress
+                            {
+                                Percentage = 100,
+                                Message = $"Updated nklibs.db from online phints: {result.TotalEntries} total entries ({result.EntriesAdded} added, {result.EntriesUpdated} updated, {result.ProductsScanned} products scanned)."
+                            });
+
+                            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                            {
+                                MessageBox.Show(
+                                    System.Windows.Application.Current.MainWindow,
+                                    $"La base de clés nklibs.db a été mise à jour avec succès depuis les serveurs officiels Native Instruments.\n\n• Entrées totales : {result.TotalEntries}\n• Ajoutées : {result.EntriesAdded}\n• Mises à jour : {result.EntriesUpdated}\n• Produits scannés : {result.ProductsScanned}",
+                                    "Mise à jour nklibs.db réussie",
+                                    MessageBoxButton.OK,
+                                    MessageBoxImage.Information);
+                            });
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            string errDetails = ex.InnerException != null ? $"{ex.Message} ({ex.InnerException.Message})" : ex.Message;
+                            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                            {
+                                MessageBox.Show(
+                                    System.Windows.Application.Current.MainWindow,
+                                    $"Échec de la mise à jour en ligne de la base nklibs.db :\n\n{errDetails}\n\nVérifiez votre connexion Internet ou vos paramètres de pare-feu.",
+                                    "Erreur de connexion Internet",
+                                    MessageBoxButton.OK,
+                                    MessageBoxImage.Error);
+                            });
+                            throw;
+                        }
+                    });
+                break;
+
+            case Views.KeyDatabaseUpdateSource.LocalNativeAccess:
+                string localXml = dialog.SelectedXmlPath ?? NkxKeyDatabase.ResolveDefaultNativeAccessXmlPath();
+                task = new UserTask(
+                    "Update Key Database (Local NativeAccess.xml)",
+                    "DatabaseUpdate",
+                    localXml,
+                    targetDb,
+                    async (prog, ct) =>
+                    {
+                        try
+                        {
+                            prog.Report(new TaskProgress { Message = "Parsing local NativeAccess.xml and updating nklibs.db..." });
+                            var result = await Task.Run(() => NkxKeyDatabase.UpdateFromNativeAccessXml(localXml, targetDb), ct);
+                            prog.Report(new TaskProgress
+                            {
+                                Percentage = 100,
+                                Message = $"Updated nklibs.db from NativeAccess.xml: {result.TotalEntries} total entries ({result.EntriesAdded} added, {result.EntriesUpdated} updated)."
+                            });
+
+                            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                            {
+                                MessageBox.Show(
+                                    System.Windows.Application.Current.MainWindow,
+                                    $"La base de clés nklibs.db a été mise à jour depuis NativeAccess.xml local.\n\n• Entrées totales : {result.TotalEntries}\n• Ajoutées : {result.EntriesAdded}\n• Mises à jour : {result.EntriesUpdated}",
+                                    "Mise à jour nklibs.db réussie",
+                                    MessageBoxButton.OK,
+                                    MessageBoxImage.Information);
+                            });
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                            {
+                                MessageBox.Show(
+                                    System.Windows.Application.Current.MainWindow,
+                                    $"Échec de la lecture de NativeAccess.xml :\n\n{ex.Message}",
+                                    "Erreur de mise à jour nklibs.db",
+                                    MessageBoxButton.OK,
+                                    MessageBoxImage.Error);
+                            });
+                            throw;
+                        }
+                    });
+                break;
+
+            case Views.KeyDatabaseUpdateSource.CustomXml:
+                string customXml = dialog.SelectedXmlPath!;
+                task = new UserTask(
+                    $"Update Key Database ({Path.GetFileName(customXml)})",
+                    "DatabaseUpdate",
+                    customXml,
+                    targetDb,
+                    async (prog, ct) =>
+                    {
+                        try
+                        {
+                            prog.Report(new TaskProgress { Message = $"Parsing {Path.GetFileName(customXml)} and updating nklibs.db..." });
+                            var result = await Task.Run(() => NkxKeyDatabase.UpdateFromNativeAccessXml(customXml, targetDb), ct);
+                            prog.Report(new TaskProgress
+                            {
+                                Percentage = 100,
+                                Message = $"Updated nklibs.db from custom XML: {result.TotalEntries} total entries ({result.EntriesAdded} added, {result.EntriesUpdated} updated)."
+                            });
+
+                            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                            {
+                                MessageBox.Show(
+                                    System.Windows.Application.Current.MainWindow,
+                                    $"La base de clés nklibs.db a été mise à jour depuis le fichier XML personnalisé.\n\n• Entrées totales : {result.TotalEntries}\n• Ajoutées : {result.EntriesAdded}\n• Mises à jour : {result.EntriesUpdated}",
+                                    "Mise à jour nklibs.db réussie",
+                                    MessageBoxButton.OK,
+                                    MessageBoxImage.Information);
+                            });
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                            {
+                                MessageBox.Show(
+                                    System.Windows.Application.Current.MainWindow,
+                                    $"Échec du traitement du fichier XML personnalisé :\n\n{ex.Message}",
+                                    "Erreur de mise à jour nklibs.db",
+                                    MessageBoxButton.OK,
+                                    MessageBoxImage.Error);
+                            });
+                            throw;
+                        }
+                    });
+                break;
+
+            default:
+                return;
+        }
+
+        TaskQueue.Default.Enqueue(task);
+        StatusText = "Enqueued key database update task.";
+    }
+
+    [RelayCommand]
+    public void PinToQuickAccess(string? path)
+    {
+        path ??= Explorer.SelectedItem?.FullPath ?? Explorer.CurrentPathDisplay;
+        if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
+            return;
+
+        string normalized = Path.GetFullPath(path);
+        if (_quickAccessNode.Children.Any(c => string.Equals(c.Location.DiskPath, normalized, StringComparison.OrdinalIgnoreCase)))
+        {
+            StatusText = $"'{Path.GetFileName(normalized)}' is already in Quick Access";
+            return;
+        }
+
+        string title = Path.GetFileName(normalized);
+        if (string.IsNullOrEmpty(title)) title = normalized;
+
+        var node = new NavigationNode(
+            title,
+            new NavigationLocation { DiskPath = normalized, VirtualSubPath = string.Empty },
+            "IconFolderFavorite",
+            isExpandable: true
+        )
+        {
+            IsQuickAccessItem = true
+        };
+
+        _quickAccessNode.Children.Add(node);
+        StatusText = $"Pinned '{title}' to Quick Access";
+        SaveQuickAccessSettings();
+    }
+
+    [RelayCommand]
+    public void UnpinFromQuickAccess(object? target)
+    {
+        NavigationNode? nodeToRemove = null;
+
+        if (target is NavigationNode node)
+        {
+            nodeToRemove = node;
+        }
+        else if (target is string path && !string.IsNullOrWhiteSpace(path))
+        {
+            string norm = Path.GetFullPath(path);
+            nodeToRemove = _quickAccessNode.Children.FirstOrDefault(c => string.Equals(c.Location.DiskPath, norm, StringComparison.OrdinalIgnoreCase));
+        }
+        else
+        {
+            string? currentPath = Explorer.SelectedItem?.FullPath ?? Explorer.CurrentPathDisplay;
+            if (!string.IsNullOrWhiteSpace(currentPath))
+            {
+                string norm = Path.GetFullPath(currentPath);
+                nodeToRemove = _quickAccessNode.Children.FirstOrDefault(c => string.Equals(c.Location.DiskPath, norm, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        if (nodeToRemove != null && _quickAccessNode.Children.Contains(nodeToRemove))
+        {
+            _quickAccessNode.Children.Remove(nodeToRemove);
+            StatusText = $"Removed '{nodeToRemove.Title}' from Quick Access";
+            SaveQuickAccessSettings();
+        }
+    }
+
+    private void SaveQuickAccessSettings()
+    {
+        try
+        {
+            var settings = ThemeManager.LoadSettings();
+            settings.QuickAccessPaths = _quickAccessNode.Children
+                .Select(c => c.Location.DiskPath)
+                .Where(p => !string.IsNullOrEmpty(p))
+                .ToList();
+            ThemeManager.SaveSettings(settings);
+        }
+        catch { }
+    }
+
+    private void InitializeNavigationTree()
+    {
+        NavigationNodes.Clear();
+
+        // 1. Quick Access Group
+        _quickAccessNode = new NavigationNode("Quick Access", new NavigationLocation(), "IconQuickAccess")
+        {
+            IsExpanded = true,
+            IsQuickAccessGroup = true
+        };
+
+        var settings = ThemeManager.LoadSettings();
+        List<string> pathsToLoad;
+
+        if (settings.QuickAccessPaths != null)
+        {
+            pathsToLoad = settings.QuickAccessPaths;
+        }
+        else
+        {
+            // Initial default folders on first launch only
+            pathsToLoad = new List<string>();
+            string testSamples = @"C:\Dev\AI-Workspaces\REA\innkx\Kontakt_files";
+            if (Directory.Exists(testSamples)) pathsToLoad.Add(testSamples);
+            string kltFolder = @"C:\Dev\AI-Workspaces\KLT";
+            if (Directory.Exists(kltFolder)) pathsToLoad.Add(kltFolder);
+        }
+
+        foreach (var p in pathsToLoad)
+        {
+            if (Directory.Exists(p) || File.Exists(p))
+            {
+                string title = Path.GetFileName(p);
+                if (string.IsNullOrEmpty(title)) title = p;
+
+                _quickAccessNode.Children.Add(new NavigationNode(
+                    title,
+                    new NavigationLocation { DiskPath = p, VirtualSubPath = string.Empty },
+                    "IconFolderFavorite",
+                    isExpandable: true
+                ) { IsQuickAccessItem = true });
+            }
+        }
+
+        NavigationNodes.Add(_quickAccessNode);
+
+        // 2. This PC & Drives
+        var thisPc = new NavigationNode("This PC", new NavigationLocation(), "IconPc")
+        {
+            IsExpanded = true
+        };
+
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            if (!drive.IsReady) continue;
+            string label = string.IsNullOrWhiteSpace(drive.VolumeLabel)
+                ? $"{drive.Name.TrimEnd('\\')}"
+                : $"{drive.VolumeLabel} ({drive.Name.TrimEnd('\\')})";
+
+            thisPc.Children.Add(new NavigationNode(
+                label,
+                new NavigationLocation { DiskPath = drive.RootDirectory.FullName },
+                "IconDrive",
+                isExpandable: true
+            ));
+        }
+
+        NavigationNodes.Add(thisPc);
+    }
+}

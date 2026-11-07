@@ -1,0 +1,358 @@
+namespace KLT.App.ViewModels;
+
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Windows.Data;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using KLT.Application.Explorer;
+
+public partial class ExplorerViewModel : ObservableObject
+{
+    private readonly ExplorerService _explorerService;
+    private readonly InspectorViewModel _inspectorViewModel;
+    private readonly SynchronizationContext? _syncContext;
+
+    public ExplorerService Service => _explorerService;
+    public NavigationLocation CurrentLocation => _explorerService.CurrentLocation;
+
+    [ObservableProperty]
+    private string _currentPathDisplay = string.Empty;
+
+    [ObservableProperty]
+    private bool _canGoBack;
+
+    [ObservableProperty]
+    private bool _canGoForward;
+
+    [ObservableProperty]
+    private bool _canGoUp;
+
+    [ObservableProperty]
+    private bool _isLoading;
+
+    [ObservableProperty]
+    private string _searchFilter = string.Empty;
+
+    [ObservableProperty]
+    private ExplorerItem? _selectedItem;
+
+    [ObservableProperty]
+    private string _statusSummary = string.Empty;
+
+    public ObservableCollection<BreadcrumbItem> Breadcrumbs { get; } = new();
+    public ObservableCollection<ExplorerItem> Items { get; } = new();
+    public ObservableCollection<ExplorerItem> SelectedItems { get; } = new();
+
+    public ICollectionView FilteredItems { get; }
+    public AudioPlayerViewModel AudioPlayer { get; }
+
+    public ExplorerViewModel(ExplorerService explorerService, InspectorViewModel inspectorViewModel, AudioPlayerViewModel? audioPlayer = null)
+    {
+        _syncContext = SynchronizationContext.Current;
+        _explorerService = explorerService;
+        _inspectorViewModel = inspectorViewModel;
+        AudioPlayer = audioPlayer ?? new AudioPlayerViewModel();
+
+        _explorerService.LocationChanged += OnLocationChanged;
+
+        FilteredItems = CollectionViewSource.GetDefaultView(Items);
+        FilteredItems.Filter = FilterItem;
+    }
+
+    partial void OnSearchFilterChanged(string value)
+    {
+        FilteredItems.Refresh();
+        UpdateStatusSummary();
+    }
+
+    private bool FilterItem(object obj)
+    {
+        if (obj is not ExplorerItem item) return false;
+        if (string.IsNullOrWhiteSpace(SearchFilter)) return true;
+
+        return item.Name.Contains(SearchFilter, StringComparison.OrdinalIgnoreCase) ||
+               item.TypeDescription.Contains(SearchFilter, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async void OnLocationChanged()
+    {
+        UpdateNavigationState();
+        await LoadItemsAsync();
+    }
+
+    public async Task InitializeAsync(string? initialPath = null)
+    {
+        if (!string.IsNullOrEmpty(initialPath) && (Directory.Exists(initialPath) || File.Exists(initialPath)))
+        {
+            _explorerService.NavigateTo(new NavigationLocation { DiskPath = initialPath, VirtualSubPath = string.Empty });
+        }
+        else
+        {
+            // Default to This PC
+            _explorerService.NavigateTo(new NavigationLocation());
+        }
+
+        UpdateNavigationState();
+        await LoadItemsAsync();
+    }
+
+    public async Task OpenTargetAsync(string targetPath)
+    {
+        string fullPath = Path.GetFullPath(targetPath);
+
+        if (NavigationLocation.IsArchiveFilePath(fullPath) || Directory.Exists(fullPath))
+        {
+            await InitializeAsync(fullPath);
+            return;
+        }
+
+        if (File.Exists(fullPath))
+        {
+            string? parentDir = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(parentDir) && Directory.Exists(parentDir))
+            {
+                await InitializeAsync(parentDir);
+
+                // Select the specific file in explorer and notify inspector
+                var match = Items.FirstOrDefault(i => string.Equals(i.FullPath, fullPath, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                {
+                    SelectedItem = match;
+                    OnSelectionChanged(new List<ExplorerItem> { match });
+                }
+                return;
+            }
+        }
+
+        // Fallback default
+        await InitializeAsync(fullPath);
+    }
+
+    [RelayCommand]
+    public void GoBack() => _explorerService.GoBack();
+
+    [RelayCommand]
+    public void GoForward() => _explorerService.GoForward();
+
+    [RelayCommand]
+    public void GoUp() => _explorerService.GoUp();
+
+    [RelayCommand]
+    public async Task RefreshAsync() => await LoadItemsAsync();
+
+    [RelayCommand]
+    public void Navigate(NavigationLocation location) => _explorerService.NavigateTo(location);
+
+    [RelayCommand]
+    public async Task OpenItem(ExplorerItem? item)
+    {
+        if (item == null) return;
+
+        // 1. Audio files -> Native internal audio player
+        if (item.Kind == ItemKind.AudioFile)
+        {
+            await AudioPlayer.PlayAudioItemAsync(item, _explorerService);
+            return;
+        }
+
+        // 2. Physical container archive -> virtually navigate inside
+        if (item.IsArchive && !item.IsVirtual)
+        {
+            _explorerService.NavigateTo(new NavigationLocation
+            {
+                DiskPath = item.FullPath,
+                VirtualSubPath = string.Empty
+            });
+            return;
+        }
+
+        // 3. Virtual directory inside archive -> navigate inside subfolder
+        if (item.Kind == ItemKind.VirtualDirectory)
+        {
+            _explorerService.NavigateTo(new NavigationLocation
+            {
+                DiskPath = _explorerService.CurrentLocation.DiskPath,
+                VirtualSubPath = item.VirtualPath
+            });
+            return;
+        }
+
+        // 4. Physical filesystem directory -> navigate inside
+        if (item.IsDirectory)
+        {
+            _explorerService.NavigateTo(new NavigationLocation
+            {
+                DiskPath = item.FullPath,
+                VirtualSubPath = string.Empty
+            });
+            return;
+        }
+
+        // 5. Documents, Images, NKI, Scripts, etc. -> Open with system default application
+        try
+        {
+            await FileLauncherService.OpenFileDefaultAsync(item, _explorerService);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"Failed to open item {item.Name}: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    public async Task PlayAudio(ExplorerItem? item)
+    {
+        item ??= SelectedItem;
+        if (item != null && item.Kind == ItemKind.AudioFile)
+        {
+            await AudioPlayer.PlayAudioItemAsync(item, _explorerService);
+        }
+    }
+
+    [RelayCommand]
+    public async Task OpenFileDefault(ExplorerItem? item)
+    {
+        item ??= SelectedItem;
+        if (item != null)
+        {
+            await FileLauncherService.OpenFileDefaultAsync(item, _explorerService);
+        }
+    }
+
+    [RelayCommand]
+    public async Task OpenFileWith(ExplorerItem? item)
+    {
+        item ??= SelectedItem;
+        if (item != null)
+        {
+            await FileLauncherService.OpenFileWithDialogAsync(item, _explorerService);
+        }
+    }
+
+    [RelayCommand]
+    public void OpenContainingFolder(ExplorerItem? item)
+    {
+        item ??= SelectedItem;
+        if (item != null)
+        {
+            FileLauncherService.OpenContainingFolder(item);
+        }
+    }
+
+    public void OnSelectionChanged(IList<ExplorerItem> currentSelection)
+    {
+        SelectedItems.Clear();
+        foreach (var it in currentSelection)
+        {
+            SelectedItems.Add(it);
+        }
+
+        UpdateStatusSummary();
+        _ = _inspectorViewModel.UpdateSelectionAsync(SelectedItems.ToList());
+    }
+
+    public async Task LoadItemsAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var items = await _explorerService.GetCurrentItemsAsync();
+
+            ApplyLoadedItems(items);
+
+            // Refresh inspector with current view
+            _ = _inspectorViewModel.UpdateSelectionAsync(Array.Empty<ExplorerItem>());
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private void ApplyLoadedItems(IReadOnlyList<ExplorerItem> items)
+    {
+        var app = System.Windows.Application.Current;
+        if (app?.Dispatcher != null && !app.Dispatcher.CheckAccess())
+        {
+            app.Dispatcher.Invoke(() => SetItemsCollection(items));
+            return;
+        }
+
+        if (_syncContext != null && SynchronizationContext.Current != _syncContext)
+        {
+            _syncContext.Send(_ => SetItemsCollection(items), null);
+            return;
+        }
+
+        SetItemsCollection(items);
+    }
+
+    private void SetItemsCollection(IReadOnlyList<ExplorerItem> items)
+    {
+        Items.Clear();
+        foreach (var item in items)
+        {
+            Items.Add(item);
+        }
+
+        Breadcrumbs.Clear();
+        foreach (var b in _explorerService.GetBreadcrumbs())
+        {
+            Breadcrumbs.Add(b);
+        }
+
+        try
+        {
+            FilteredItems.Refresh();
+        }
+        catch
+        {
+            // Headless / non-dispatcher test fallback
+        }
+
+        UpdateStatusSummary();
+    }
+
+    private void UpdateNavigationState()
+    {
+        CanGoBack = _explorerService.CanGoBack;
+        CanGoForward = _explorerService.CanGoForward;
+        CanGoUp = _explorerService.CanGoUp;
+        CurrentPathDisplay = _explorerService.CurrentLocation.DisplayPath;
+    }
+
+    private void UpdateStatusSummary()
+    {
+        int total = Items.Count;
+        int selected = SelectedItems.Count;
+
+        if (selected > 0)
+        {
+            long selBytes = SelectedItems.Where(s => s.Size.HasValue).Sum(s => s.Size!.Value);
+            StatusSummary = $"{selected} of {total} item(s) selected ({FormatBytes(selBytes)})";
+        }
+        else
+        {
+            long totalBytes = Items.Where(s => s.Size.HasValue).Sum(s => s.Size!.Value);
+            StatusSummary = $"{total} item(s) • Total: {FormatBytes(totalBytes)}";
+        }
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes < 0) return "0 B";
+        string[] suffixes = { "B", "KB", "MB", "GB", "TB" };
+        int counter = 0;
+        decimal number = bytes;
+        while (Math.Round(number / 1024) >= 1 && counter < suffixes.Length - 1)
+        {
+            number /= 1024;
+            counter++;
+        }
+        return $"{number:0.##} {suffixes[counter]}";
+    }
+}

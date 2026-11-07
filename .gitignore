@@ -1,0 +1,36 @@
+# .gitignore for KuLT
+
+# AI artifacts & backups
+.ai/
+.ai_backups/
+
+# Build outputs & binaries
+bin/
+obj/
+**/bin/
+**/obj/
+
+# Visual Studio / Rider / IDE cache & user settings
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Windows OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Test results & coverage
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# Temporary and local runtime files
+*.log
+crash.log
+settings.json

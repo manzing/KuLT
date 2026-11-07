@@ -1,0 +1,112 @@
+<Window x:Class="KLT.App.Views.RepackNkxDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Pack Monolith Container — KuLT"
+        Height="540" Width="680" MinHeight="480" MinWidth="600"
+        Icon="pack://application:,,,/KuLT;component/Resources/app.ico"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource BackgroundBrush}">
+
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,10,0">
+            <StackPanel>
+                <!-- 0: HEADER -->
+                <Border Margin="0,0,0,16">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <Path Data="{StaticResource GeomFolder}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Loc_Tool_Repack_Title}" FontSize="18" FontWeight="Black" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_Repack_Sub}"
+                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 1: SOURCE DIRECTORY -->
+                <Border Style="{StaticResource InspectorCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_Repack_SourceSection}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="130" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtSource" Style="{StaticResource ModernSearchTextBoxStyle}" Margin="0,0,8,0" VerticalContentAlignment="Center" TextChanged="TxtSource_TextChanged"/>
+                            <Button Grid.Column="1" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Common_BrowseFolder}" Click="BrowseSource_Click" Background="{DynamicResource SurfaceElevatedBrush}"/>
+                        </Grid>
+                        <TextBlock x:Name="TxtSourceStats" Text="Select a directory containing samples or audio files to pack." FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,6,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2: DESTINATION NKX FILE -->
+                <Border Style="{StaticResource InspectorCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_Repack_DestSection}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="130" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtDestination" Style="{StaticResource ModernSearchTextBoxStyle}" Margin="0,0,8,0" VerticalContentAlignment="Center"/>
+                            <Button Grid.Column="1" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Common_SaveAs}" Click="BrowseDestination_Click" Background="{DynamicResource SurfaceElevatedBrush}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3: PACKING OPTIONS -->
+                <Border Style="{StaticResource InspectorCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Tool_Repack_OptionsSection}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10"/>
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Loc_Tool_Repack_RootFolder}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBox x:Name="TxtRootDirName" Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" Text="Samples" VerticalContentAlignment="Center"/>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{DynamicResource Loc_Tool_Repack_VolumeSplitting}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <ComboBox x:Name="CmbVolumeSize" Grid.Column="1" SelectedIndex="0">
+                                <ComboBoxItem Content="{DynamicResource Loc_Tool_Repack_SplitStandard}" />
+                                <ComboBoxItem Content="{DynamicResource Loc_Tool_Repack_SplitStrict}" />
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- FIXED FOOTER -->
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,8,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="TxtValidation" Text="" Foreground="{DynamicResource ErrorBrush}" VerticalAlignment="Center" FontSize="12"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Common_Cancel}" Click="Cancel_Click" Margin="0,0,10,0" Padding="14,8"/>
+                    <Button Style="{StaticResource PrimaryAccentButtonStyle}" Content="{DynamicResource Loc_Tool_Repack_StartBtn}" Click="Pack_Click" Padding="18,8" FontWeight="Bold"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

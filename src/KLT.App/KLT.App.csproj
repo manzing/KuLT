@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>KuLT</AssemblyName>
+    <RootNamespace>KLT.App</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <Product>KuLT — Kontakt Ultimate Library Tool</Product>
+    <ApplicationTitle>KuLT — Kontakt Ultimate Library Tool</ApplicationTitle>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KLT.Application\KLT.Application.csproj" />
+    <ProjectReference Include="D:\Docs\GitHub\NKXTool\NKXTool.Core\NKXTool.Core.csproj" />
+    <ProjectReference Include="D:\Docs\GitHub\conNCW-NG\src\ConNCW.Core\ConNCW.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="D:\Docs\GitHub\NKXTool\nklibs.db" Link="nklibs.db" Condition="Exists('D:\Docs\GitHub\NKXTool\nklibs.db')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Include="C:\Dev\AI-Workspaces\Lite_Converter-YDL_4.0-dev\tools\dummy\*.*" Link="dummy\%(FileName)%(Extension)" Condition="Exists('C:\Dev\AI-Workspaces\Lite_Converter-YDL_4.0-dev\tools\dummy')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>
