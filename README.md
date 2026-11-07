@@ -1,45 +1,45 @@
 # KuLT — Kontakt Ultimate Library Tool
 
-**KuLT** est une suite logicielle moderne pour la gestion, l'inspection, l'optimisation et la maintenance des bibliothèques d'échantillons au format **Native Instruments Kontakt**.
+**KuLT** is a modern utility suite designed for managing, inspecting, optimizing, and maintaining sample libraries for **Native Instruments Kontakt**.
 
-Doté d'une interface réactive inspirée de l'esthétique studio de Kontakt, KuLT regroupe dans une application unique tous les outils indispensables pour organiser et convertir vos instruments virtuels.
+Featuring a responsive, dark studio interface inspired by the Kontakt hardware aesthetic, KuLT unifies all essential workflows into a single application to organize, compress, and maintain your virtual instruments.
 
 ---
 
-## 🌟 Principales Fonctionnalités
+## 🌟 Key Features
 
-### 1. 🗂️ Explorateur Virtuel & Prévisualisation
-- **Navigation native et conteneurisée** : explorez vos dossiers de bibliothèques ainsi que le contenu interne des archives monolithes (`.nkx`, `.nkr`, `.nicnt`) sans décompression préalable.
-- **Inspecteur détaillé** : visualisez les métadonnées de l'instrument, la version minimale de Kontakt requise, les caractéristiques audio et les illustrations intégrées.
-- **Glisser-déposer (Drag-Out virtuel)** : extrayez n'importe quel fichier ou sous-dossier directement depuis une archive vers Windows Explorer ou votre séquenceur (DAW).
-- **Ouverture avec / Programme par défaut** : lancez les fichiers associés (PDF de manuels, sons, etc.) directement depuis l'explorateur virtuel.
+### 1. 🗂️ Virtual Container Explorer & Inspector
+- **Native & Container Navigation**: Browse standard disk folders as well as the internal file systems of monolithic archives (`.nkx`, `.nkr`, `.nicnt`) without prior extraction.
+- **Detailed Inspector Panel**: Instantly view patch metadata, required minimum Kontakt version, audio specifications, and embedded artwork / wallpapers.
+- **Virtual Drag-Out**: Drag and drop any loose file or sample directly from inside a monolithic archive onto Windows Explorer or your DAW.
+- **Open With / System Default**: Launch companion files (manuals, PDFs, documentation, audio) with their default registered application directly from the virtual browser.
 
-### 2. 🎵 Lecteur Audio Universel Intégré
-- **Écoute instantanée** des formats audio courants (`WAV`, `FLAC`, `MP3`) ainsi que du format propriétaire compressé de Native Instruments (`NCW`), même niché à l'intérieur d'un fichier `.nkx`.
-- Contrôles de transport (Lecture/Pause à la barre d'espace, Stop, Volume) et calage instantané au clic sur la barre de temps.
+### 2. 🎵 Built-in Universal Audio Player
+- **Zero-Extraction Playback**: Instantly preview audio files, including Native Instruments' proprietary compressed format (`NCW`), standard `WAV`, `FLAC`, and `MP3`—even when stored deep inside `.nkx` monoliths.
+- **Responsive Scrubbing & Transport**: Spacebar Play/Pause toggle, Stop, volume slider, mute toggle, and instant click-to-position on the timeline.
 
 ### 3. ⚡ LiTE Converter Studio
-- **Conversion d'échantillons en 16 bits sans perte** : allège la consommation de mémoire vive (RAM) et l'empreinte disque de vos banques lourdes tout en conservant les fichiers de patchs d'origine (`.nki`) **100% intacts**.
-- **Gestion intelligente des micros (Dummies silencieux)** : possibilité de retirer des prises de micro secondaires (surround, ambiant) avec génération automatique de fichiers muets compatibles pour garantir un chargement sans erreur d'échantillon manquant dans Kontakt.
-- **Accélération I/O Ping-Pong** : optimisation des débits de transfert de disque à disque (NVMe/SSD).
+- **Lossless In-RAM 24→16 Bit Sample Conversion**: Significantly reduces RAM consumption and disk footprint for large libraries while keeping original `.nki` instrument patches **100% untouched** (encrypted proprietary binary format).
+- **Intelligent Mic Stripping (NCW Dummy Fill)**: Remove heavy secondary microphone positions (Surround, Ambient, Room) with automatic generation of silent NCW dummy placeholders, ensuring instruments load cleanly in Kontakt with zero missing-sample errors.
+- **Ping-Pong I/O Acceleration**: Automatically detects and leverages distinct source and destination drives (NVMe/SSD) to prevent transfer bus bottlenecks.
 
-### 4. 📋 Batch Studio (Traitement par lots)
-- Mettez en file d'attente plusieurs bibliothèques pour une conversion séquentielle autonome et automatisée, préservant la bande passante de vos disques.
+### 4. 📋 Batch Studio (Queue Automation)
+- Queue multiple Kontakt libraries for sequential, unattended conversion, preserving disk bandwidth and preventing drive overheating.
 
-### 5. 🛠️ Boîte à Outils Spécialisés
-- **Dépaqueteur / Empaqueteur NKX** : extrayez ou assemblez des conteneurs monolithes `.nkx` (avec auto-découpage standard de 1,95 Go).
-- **Utilitaire NKR** : inspectez et modifiez les scripts d'interface et images de vos conteneurs de ressources.
-- **Convertisseur Audio** : transcodez facilement vos fichiers entre `NCW`, `WAV` et `FLAC`.
-- **Générateur NICNT & Wallpaper** : créez des fichiers de configuration de banques avec contrôle anti-collision du SNPID en temps réel et rendu automatique de bannières graphiques sombres.
-- **Éditeur NICNT** : modifiez les métadonnées XML (`ProductHints`) directement ou dans votre éditeur favori.
-- **Mise à jour nklibs.db** : synchronisez les clés de déchiffrement et SNPIDs en ligne ou depuis votre installation locale de Native Access.
+### 5. 🛠️ Dedicated Toolset
+- **NKX Monolith Unpacker / Repacker**: Extract monoliths or assemble loose sample directories into optimized `.nkx` containers (with automatic 1.95 GB volume splitting).
+- **NKR Resource Utility**: Inspect, add, replace, and edit GUI scripts and images inside `.nkr` resource containers.
+- **Audio Converter & Exporter**: Batch transcode between `NCW`, `WAV`, and `FLAC` with 64-bit studio-grade dithering.
+- **NICNT & Wallpaper Generator**: Generate library `.nicnt` configuration files with **real-time SNPID anti-collision checking** against official databases and automatic rendering of dark minimalist 800×200 wallpapers.
+- **NICNT & XML Editor**: Inspect and edit `ProductHints` XML definitions directly or in external editors.
+- **Key Database Updater**: Keep `nklibs.db` up-to-date with the latest decryption keys and SNPIDs online or from your local Native Access installation.
 
 ---
 
-## 🌍 Multilingue & Ergonomie
-- Disponible en 5 langues : **Français**, **Anglais**, **Allemand**, **Espagnol** et **Italien**.
-- Thème sombre épuré avec palettes d'accents colorés personnalisables.
-- Mode portable ou installé (sauvegarde automatique des préférences).
+## 🌍 Multilingual & Customization
+- Built-in support for 5 languages: **English**, **French**, **German**, **Spanish**, and **Italian**.
+- Customizable studio accent palettes inspired by Native Instruments hardware.
+- Portable-first architecture with automatic settings persistence in `settings.json`.
 
 ---
 
