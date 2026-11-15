@@ -39,7 +39,7 @@ public sealed class LibraryConversionService
         ];
         foreach (var p in probes)
         {
-            if (File.Exists(p)) return new SignatureStore(p);
+            if (ExtendedPath.Exists(p)) return new SignatureStore(p);
         }
         return new SignatureStore([]);
     });
@@ -70,13 +70,13 @@ public sealed class LibraryConversionService
             }
         }
 
-        if (!Directory.Exists(srcDir))
+        if (!ExtendedPath.DirectoryExists(srcDir))
             throw new DirectoryNotFoundException($"Source library directory not found: {srcDir}");
 
         if (string.Equals(srcDir, dstDir, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Source and Destination directories must be different to prevent corrupting the original library.");
 
-        Directory.CreateDirectory(dstDir);
+        ExtendedPath.CreateDirectory(dstDir);
 
         progress?.Report(new TaskProgress
         {
@@ -173,9 +173,9 @@ public sealed class LibraryConversionService
             string rel = Path.GetRelativePath(srcDir, item);
             string targetPath = Path.Combine(dstDir, rel);
             string? dir = Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
             {
-                Directory.CreateDirectory(dir);
+                ExtendedPath.CreateDirectory(dir);
             }
 
             File.Copy(item, targetPath, overwrite: true);
@@ -184,7 +184,7 @@ public sealed class LibraryConversionService
         result.ExternalFilesCopied = nonAudioCopied;
 
         // 4. Calculate Final Destination Total Bytes and Savings
-        if (Directory.Exists(dstDir))
+        if (ExtendedPath.DirectoryExists(dstDir))
         {
             var dstFiles = Directory.GetFiles(dstDir, "*.*", SearchOption.AllDirectories);
             result.DestinationTotalBytes = dstFiles.Sum(f => new FileInfo(f).Length);
@@ -216,14 +216,14 @@ public sealed class LibraryConversionService
         CancellationToken cancellationToken)
     {
         string? targetDir = Path.GetDirectoryName(destinationNkxPath);
-        if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
+        if (!string.IsNullOrEmpty(targetDir) && !ExtendedPath.DirectoryExists(targetDir))
         {
-            Directory.CreateDirectory(targetDir);
+            ExtendedPath.CreateDirectory(targetDir);
         }
 
         // Create isolated staging directory for unpacking and repacking
         string stagingDir = Path.Combine(targetDir ?? Path.GetTempPath(), $"_klt_tmp_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(stagingDir);
+        ExtendedPath.CreateDirectory(stagingDir);
 
         try
         {
@@ -268,20 +268,20 @@ public sealed class LibraryConversionService
                 }
 
                 int channels = ProbeChannels(entryBytes, entry.RelativePath);
-                string normalizedRel = entry.RelativePath.Replace('/', Path.DirectorySeparatorChar);
+                string normalizedRel = StagingRelativePath(entry.RelativePath);
                 initialInventory[normalizedRel] = channels;
 
                 string destPath = Path.Combine(stagingDir, normalizedRel);
                 string? destSubDir = Path.GetDirectoryName(destPath);
-                if (!string.IsNullOrEmpty(destSubDir) && !Directory.Exists(destSubDir))
+                if (!string.IsNullOrEmpty(destSubDir) && !ExtendedPath.DirectoryExists(destSubDir))
                 {
-                    Directory.CreateDirectory(destSubDir);
+                    ExtendedPath.CreateDirectory(destSubDir);
                 }
 
                 if (options.WorkflowMode == ConversionWorkflowMode.Strip)
                 {
                     // Mode 4: Preserve native audio payload without dither
-                    File.WriteAllBytes(destPath, entryBytes);
+                    ExtendedPath.WriteAllBytes(destPath, entryBytes);
                     Interlocked.Increment(ref localAudioPreserved);
                 }
                 else
@@ -329,16 +329,16 @@ public sealed class LibraryConversionService
             foreach (var nonAudio in nonAudioEntries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                string normalizedRel = nonAudio.RelativePath.Replace('/', Path.DirectorySeparatorChar);
+                string normalizedRel = StagingRelativePath(nonAudio.RelativePath);
                 string destPath = Path.Combine(stagingDir, normalizedRel);
                 string? destSubDir = Path.GetDirectoryName(destPath);
-                if (!string.IsNullOrEmpty(destSubDir) && !Directory.Exists(destSubDir))
+                if (!string.IsNullOrEmpty(destSubDir) && !ExtendedPath.DirectoryExists(destSubDir))
                 {
-                    Directory.CreateDirectory(destSubDir);
+                    ExtendedPath.CreateDirectory(destSubDir);
                 }
 
                 using var stream = archive.OpenEntryStream(nonAudio);
-                using var outFs = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                using var outFs = ExtendedPath.OpenWrite(destPath);
                 await stream.CopyToAsync(outFs, cancellationToken);
             }
 
@@ -368,7 +368,7 @@ public sealed class LibraryConversionService
                     // Also check .ncw extension
                     string expectedNcw = Path.ChangeExtension(expectedPath, ".ncw");
 
-                    if (!File.Exists(expectedPath) && !File.Exists(expectedNcw))
+                    if (!ExtendedPath.Exists(expectedPath) && !ExtendedPath.Exists(expectedNcw))
                     {
                         DummyAssetProvider.WriteDummyNcw(expectedNcw, kvp.Value);
                         dummiesAdded++;
@@ -419,7 +419,7 @@ public sealed class LibraryConversionService
         }
         finally
         {
-            if (options.CleanWorkFiles && Directory.Exists(stagingDir))
+            if (options.CleanWorkFiles && ExtendedPath.DirectoryExists(stagingDir))
             {
                 try
                 {
@@ -441,7 +441,7 @@ public sealed class LibraryConversionService
         CancellationToken cancellationToken)
     {
         string stagingDir = Path.Combine(destinationDir, $"_klt_merge_staging_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(stagingDir);
+        ExtendedPath.CreateDirectory(stagingDir);
 
         try
         {
@@ -457,12 +457,12 @@ public sealed class LibraryConversionService
                 foreach (var entry in entries)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    string normalizedRel = entry.RelativePath.Replace('/', Path.DirectorySeparatorChar);
+                    string normalizedRel = StagingRelativePath(entry.RelativePath);
                     string destPath = Path.Combine(stagingDir, normalizedRel);
                     string? dir = Path.GetDirectoryName(destPath);
-                    if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                    if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
                     {
-                        Directory.CreateDirectory(dir);
+                        ExtendedPath.CreateDirectory(dir);
                     }
 
                     using var stream = archive.OpenEntryStream(entry);
@@ -482,7 +482,7 @@ public sealed class LibraryConversionService
 
                         if (options.WorkflowMode == ConversionWorkflowMode.Strip)
                         {
-                            File.WriteAllBytes(destPath, bytes);
+                            ExtendedPath.WriteAllBytes(destPath, bytes);
                             result.AudioSamplesPreserved++;
                         }
                         else
@@ -493,7 +493,7 @@ public sealed class LibraryConversionService
                     }
                     else
                     {
-                        File.WriteAllBytes(destPath, bytes);
+                        ExtendedPath.WriteAllBytes(destPath, bytes);
                     }
                 }
                 result.MonolithsProcessed++;
@@ -506,9 +506,9 @@ public sealed class LibraryConversionService
                 string rel = Path.GetRelativePath(sourceDir, loose);
                 string destPath = Path.Combine(stagingDir, rel);
                 string? dir = Path.GetDirectoryName(destPath);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
                 {
-                    Directory.CreateDirectory(dir);
+                    ExtendedPath.CreateDirectory(dir);
                 }
 
                 byte[] bytes = File.ReadAllBytes(loose);
@@ -517,7 +517,7 @@ public sealed class LibraryConversionService
 
                 if (options.WorkflowMode == ConversionWorkflowMode.Strip)
                 {
-                    File.WriteAllBytes(destPath, bytes);
+                    ExtendedPath.WriteAllBytes(destPath, bytes);
                     result.AudioSamplesPreserved++;
                 }
                 else
@@ -547,7 +547,7 @@ public sealed class LibraryConversionService
                     string expectedPath = Path.Combine(stagingDir, kvp.Key);
                     string expectedNcw = Path.ChangeExtension(expectedPath, ".ncw");
 
-                    if (!File.Exists(expectedPath) && !File.Exists(expectedNcw))
+                    if (!ExtendedPath.Exists(expectedPath) && !ExtendedPath.Exists(expectedNcw))
                     {
                         DummyAssetProvider.WriteDummyNcw(expectedNcw, kvp.Value);
                         dummiesAdded++;
@@ -569,7 +569,7 @@ public sealed class LibraryConversionService
         }
         finally
         {
-            if (options.CleanWorkFiles && Directory.Exists(stagingDir))
+            if (options.CleanWorkFiles && ExtendedPath.DirectoryExists(stagingDir))
             {
                 try
                 {
@@ -579,6 +579,14 @@ public sealed class LibraryConversionService
             }
         }
     }
+
+    /// <summary>
+    /// Relative path used inside the staging folder. A name holding a character Windows forbids - a
+    /// "*" in a library built on macOS, for instance - cannot be written as it is, so it is written
+    /// encoded; the repacked archive decodes it back to the name the patches reference.
+    /// </summary>
+    private static string StagingRelativePath(string archiveRelativePath) =>
+        ArchivePathCodec.Encode(archiveRelativePath.Replace('/', Path.DirectorySeparatorChar));
 
     private async Task ProcessLooseAudioAsync(
         List<string> looseAudioFiles,
@@ -611,9 +619,9 @@ public sealed class LibraryConversionService
             targetPath = Path.ChangeExtension(targetPath, ".ncw");
 
             string? dir = Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
             {
-                Directory.CreateDirectory(dir);
+                ExtendedPath.CreateDirectory(dir);
             }
 
             byte[] bytes = await File.ReadAllBytesAsync(audioFile, ct);
@@ -621,7 +629,7 @@ public sealed class LibraryConversionService
 
             if (options.WorkflowMode == ConversionWorkflowMode.Strip)
             {
-                await File.WriteAllBytesAsync(targetPath, bytes, ct);
+                await ExtendedPath.WriteAllBytesAsync(targetPath, bytes, ct);
                 Interlocked.Increment(ref localLoosePreserved);
             }
             else
@@ -702,9 +710,9 @@ public sealed class LibraryConversionService
         var outNcw = NcwFile.FromPcm(wav.Format, interleaved, "01A89ED631010000");
 
         string? dir = Path.GetDirectoryName(destinationNcwPath);
-        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+        if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
         {
-            Directory.CreateDirectory(dir);
+            ExtendedPath.CreateDirectory(dir);
         }
 
         outNcw.Save(destinationNcwPath);

@@ -7,6 +7,7 @@
 # Build outputs & binaries
 bin/
 obj/
+dist/
 **/bin/
 **/obj/
 

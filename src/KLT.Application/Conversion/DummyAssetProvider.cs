@@ -2,6 +2,7 @@ namespace KLT.Application.Conversion;
 
 using System;
 using System.IO;
+using NKXTool.Core.Common;
 
 /// <summary>
 /// Provides authentic silent NCW and WAV dummy placeholder assets.
@@ -28,13 +29,13 @@ public static class DummyAssetProvider
     public static void WriteDummyNcw(string destinationPath, int channels)
     {
         string? dir = Path.GetDirectoryName(destinationPath);
-        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+        if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
         {
-            Directory.CreateDirectory(dir);
+            ExtendedPath.CreateDirectory(dir);
         }
 
         byte[] bytes = GetDummyNcwBytes(channels);
-        File.WriteAllBytes(destinationPath, bytes);
+        ExtendedPath.WriteAllBytes(destinationPath, bytes);
     }
 
     private static byte[] LoadOrFallback(string fileName, string embeddedBase64)
@@ -48,7 +49,7 @@ public static class DummyAssetProvider
 
         foreach (var p in probes)
         {
-            if (File.Exists(p))
+            if (ExtendedPath.Exists(p))
             {
                 try
                 {

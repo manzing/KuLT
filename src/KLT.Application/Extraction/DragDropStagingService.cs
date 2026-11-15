@@ -26,7 +26,7 @@ public sealed class DragDropStagingService
     {
         try
         {
-            if (Directory.Exists(dir))
+            if (ExtendedPath.DirectoryExists(dir))
             {
                 Directory.Delete(dir, recursive: true);
             }
@@ -35,7 +35,7 @@ public sealed class DragDropStagingService
         {
             try
             {
-                if (Directory.Exists(dir))
+                if (ExtendedPath.DirectoryExists(dir))
                 {
                     foreach (var file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
                     {
@@ -56,7 +56,7 @@ public sealed class DragDropStagingService
     {
         try
         {
-            if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+            if (ExtendedPath.DirectoryExists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
             {
                 Directory.Delete(dir, false);
             }
@@ -67,7 +67,7 @@ public sealed class DragDropStagingService
     public static string CreateSessionFolder()
     {
         string sessionDir = Path.Combine(RootStagingFolder, Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(sessionDir);
+        ExtendedPath.CreateDirectory(sessionDir);
         return sessionDir;
     }
 
@@ -79,7 +79,7 @@ public sealed class DragDropStagingService
     {
         var resultTopLevelItems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        if (!File.Exists(archivePath)) return resultTopLevelItems.ToList();
+        if (!ExtendedPath.Exists(archivePath)) return resultTopLevelItems.ToList();
 
         using var archive = NkxArchive.Open(archivePath);
 
@@ -129,19 +129,24 @@ public sealed class DragDropStagingService
                 targetSubPath = norm;
             }
 
-            string outFilePath = Path.Combine(sessionDir, targetSubPath.Replace('/', Path.DirectorySeparatorChar));
+            // A name holding a character Windows forbids cannot be staged as it is: it is encoded,
+            // and pack decodes it back.
+            string stagingSubPath = ArchivePathCodec.Encode(
+                targetSubPath.Replace('/', Path.DirectorySeparatorChar));
+
+            string outFilePath = Path.Combine(sessionDir, stagingSubPath);
             string? outDir = Path.GetDirectoryName(outFilePath);
             if (!string.IsNullOrEmpty(outDir))
             {
-                Directory.CreateDirectory(outDir);
+                ExtendedPath.CreateDirectory(outDir);
             }
 
             // Record top-level item to pass to Windows Shell DataObject
-            string relativeTop = targetSubPath.Split('/', StringSplitOptions.RemoveEmptyEntries)[0];
+            string relativeTop = stagingSubPath.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries)[0];
             resultTopLevelItems.Add(Path.Combine(sessionDir, relativeTop));
 
             using var entryStream = archive.OpenEntryStream(entry);
-            using var fileStream = new FileStream(outFilePath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, useAsync: true);
+            using var fileStream = ExtendedPath.OpenWrite(outFilePath, 65536, asynchronous: true);
 
             int bytesRead;
             while ((bytesRead = await entryStream.ReadAsync(buffer, 0, buffer.Length, cancellationToken)) > 0)
@@ -157,9 +162,9 @@ public sealed class DragDropStagingService
     {
         try
         {
-            if (Directory.Exists(sessionDir))
+            if (ExtendedPath.DirectoryExists(sessionDir))
             {
-                Directory.Delete(sessionDir, recursive: true);
+                ExtendedPath.DeleteDirectory(sessionDir, recursive: true);
             }
         }
         catch { }

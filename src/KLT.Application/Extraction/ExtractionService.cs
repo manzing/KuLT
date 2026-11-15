@@ -27,7 +27,7 @@ public sealed class ExtractionService
         var result = new List<string>();
         if (string.IsNullOrWhiteSpace(sourcePath)) return result;
 
-        if (File.Exists(sourcePath))
+        if (ExtendedPath.Exists(sourcePath))
         {
             if (IsArchiveFile(sourcePath))
             {
@@ -36,7 +36,7 @@ public sealed class ExtractionService
             return result;
         }
 
-        if (Directory.Exists(sourcePath))
+        if (ExtendedPath.DirectoryExists(sourcePath))
         {
             var searchOption = includeSubfolders ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
             try
@@ -62,7 +62,7 @@ public sealed class ExtractionService
         IProgress<TaskProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (!File.Exists(archivePath))
+        if (!ExtendedPath.Exists(archivePath))
             throw new FileNotFoundException("Archive file not found", archivePath);
 
         string targetDir = options.DestinationFolder;
@@ -72,7 +72,7 @@ public sealed class ExtractionService
             targetDir = Path.Combine(targetDir, folderName);
         }
 
-        Directory.CreateDirectory(targetDir);
+        ExtendedPath.CreateDirectory(targetDir);
 
         using var archive = NkxArchive.Open(archivePath);
         var entriesToExtract = archive.Entries.Where(e => !e.IsDirectory).ToList();
@@ -150,7 +150,12 @@ public sealed class ExtractionService
 
             string entryName = Path.GetFileName(entry.RelativePath);
             string relativePath = entry.RelativePath.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
-            string destinationFilePath = Path.Combine(targetDir, relativePath);
+
+            // A name holding a character Windows forbids cannot be written as it is: it is written
+            // encoded, and pack decodes it back to the name the instrument patches reference.
+            string diskRelativePath = ArchivePathCodec.Encode(relativePath);
+
+            string destinationFilePath = Path.Combine(targetDir, diskRelativePath);
 
             bool isAudioEntry = entryName.EndsWith(".ncw", StringComparison.OrdinalIgnoreCase) || entryName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase);
             if (options.AudioFormat != AudioExportFormat.Original && isAudioEntry)
@@ -160,7 +165,7 @@ public sealed class ExtractionService
             }
 
             // Handle collision
-            if (File.Exists(destinationFilePath))
+            if (ExtendedPath.Exists(destinationFilePath))
             {
                 switch (options.CollisionPolicy)
                 {
@@ -183,7 +188,7 @@ public sealed class ExtractionService
             string? parentDir = Path.GetDirectoryName(destinationFilePath);
             if (!string.IsNullOrEmpty(parentDir) && createdDirs.TryAdd(parentDir, true))
             {
-                Directory.CreateDirectory(parentDir);
+                ExtendedPath.CreateDirectory(parentDir);
             }
 
             byte[] entryBytes;
@@ -205,7 +210,7 @@ public sealed class ExtractionService
                 }
                 else
                 {
-                    await File.WriteAllBytesAsync(destinationFilePath, entryBytes, ct);
+                    await ExtendedPath.WriteAllBytesAsync(destinationFilePath, entryBytes, ct);
                 }
 
                 int curP = Interlocked.Increment(ref processed);
@@ -229,9 +234,9 @@ public sealed class ExtractionService
                 // Fallback: write raw uncompressed/unconverted bytes if audio conversion failed
                 try
                 {
-                    if (entryBytes.Length > 0 && !File.Exists(destinationFilePath))
+                    if (entryBytes.Length > 0 && !ExtendedPath.Exists(destinationFilePath))
                     {
-                        File.WriteAllBytes(destinationFilePath, entryBytes);
+                        ExtendedPath.WriteAllBytes(destinationFilePath, entryBytes);
                     }
                 }
                 catch { }
@@ -268,7 +273,7 @@ public sealed class ExtractionService
 
             int counter = 1;
             string uniquePath = filePath;
-            while (File.Exists(uniquePath))
+            while (ExtendedPath.Exists(uniquePath))
             {
                 uniquePath = Path.Combine(dir, $"{nameWithoutExt}_{counter}{ext}");
                 counter++;

@@ -2,6 +2,7 @@ namespace KLT.Application.Audio;
 
 using System;
 using System.IO;
+using NKXTool.Core.Common;
 using ConNCW.Core.Engine;
 using ConNCW.Core.Logging;
 using ConNCW.Core.Models;
@@ -24,7 +25,7 @@ public sealed class AudioConverterService
         ];
         foreach (var p in probes)
         {
-            if (File.Exists(p)) return new SignatureStore(p);
+            if (ExtendedPath.Exists(p)) return new SignatureStore(p);
         }
         return new SignatureStore([]);
     });
@@ -46,16 +47,16 @@ public sealed class AudioConverterService
     /// </summary>
     public void ConvertAudioFile(string sourcePath, string destPath, AudioExportFormat targetFormat, int ditherProfile = 6, bool bypassSignature = true)
     {
-        if (!File.Exists(sourcePath))
+        if (!ExtendedPath.Exists(sourcePath))
             throw new FileNotFoundException("Source audio file not found", sourcePath);
 
         string ext = Path.GetExtension(sourcePath).ToLowerInvariant();
         string destExt = Path.GetExtension(destPath).ToLowerInvariant();
 
         string? dir = Path.GetDirectoryName(destPath);
-        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+        if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
         {
-            Directory.CreateDirectory(dir);
+            ExtendedPath.CreateDirectory(dir);
         }
 
         // 1. If Target is NCW
@@ -117,7 +118,7 @@ public sealed class AudioConverterService
                 }
                 finally
                 {
-                    if (File.Exists(tempWav)) File.Delete(tempWav);
+                    if (ExtendedPath.Exists(tempWav)) File.Delete(tempWav);
                 }
             }
             else
@@ -203,14 +204,14 @@ public sealed class AudioConverterService
         string ext = Path.GetExtension(sourceFileName).ToLowerInvariant();
 
         string? dir = Path.GetDirectoryName(destinationPath);
-        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+        if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
         {
-            Directory.CreateDirectory(dir);
+            ExtendedPath.CreateDirectory(dir);
         }
 
         if (targetFormat == AudioExportFormat.Original || (ext != ".ncw" && ext != ".wav"))
         {
-            using var outStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 64 * 1024);
+            using var outStream = ExtendedPath.OpenWrite(destinationPath, 64 * 1024);
             inputStream.CopyTo(outStream);
             return;
         }
@@ -220,7 +221,7 @@ public sealed class AudioConverterService
         {
             if (ext == ".ncw")
             {
-                using var outStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 64 * 1024);
+                using var outStream = ExtendedPath.OpenWrite(destinationPath, 64 * 1024);
                 inputStream.CopyTo(outStream);
                 return;
             }
@@ -284,7 +285,7 @@ public sealed class AudioConverterService
                 }
                 finally
                 {
-                    if (File.Exists(tempWav)) File.Delete(tempWav);
+                    if (ExtendedPath.Exists(tempWav)) File.Delete(tempWav);
                 }
             }
             else
@@ -338,14 +339,14 @@ public sealed class AudioConverterService
                 }
                 finally
                 {
-                    if (File.Exists(tempWav)) File.Delete(tempWav);
+                    if (ExtendedPath.Exists(tempWav)) File.Delete(tempWav);
                 }
                 return;
             }
         }
 
         // Fallback direct copy
-        using (var outStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, 64 * 1024))
+        using (var outStream = ExtendedPath.OpenWrite(destinationPath, 64 * 1024))
         {
             inputStream.CopyTo(outStream);
         }
@@ -364,7 +365,7 @@ public sealed class AudioConverterService
         IProgress<TaskProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        if (!Directory.Exists(sourceDir))
+        if (!ExtendedPath.DirectoryExists(sourceDir))
             throw new DirectoryNotFoundException($"Source directory not found: {sourceDir}");
 
         var searchOption = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
@@ -425,7 +426,7 @@ public sealed class AudioConverterService
             string targetRelative = Path.ChangeExtension(relativePath, targetExt);
             string targetPath = Path.Combine(targetDir, targetRelative);
 
-            if (File.Exists(targetPath) && !overwrite)
+            if (ExtendedPath.Exists(targetPath) && !overwrite)
             {
                 int curP = Interlocked.Increment(ref processed);
                 long curB = Interlocked.Add(ref processedBytes, file.Length);
