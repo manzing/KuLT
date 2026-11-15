@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using KLT.App.ViewModels;
 using KLT.Application.Explorer;
 using KLT.Application.Extraction;
@@ -19,6 +20,8 @@ public partial class BrowserView : UserControl
     private Point _dragStartPoint;
     private bool _isDragging;
     private ExplorerItem? _deferredSingleSelectCandidate;
+    private readonly ExplorerTypeAhead _typeAhead = new();
+    private string _lastTypeAheadLocation = string.Empty;
 
     public BrowserView()
     {
@@ -38,7 +41,22 @@ public partial class BrowserView : UserControl
     {
         if (ViewModel != null && sender is DataGrid grid && grid.SelectedItem is ExplorerItem item)
         {
-            _ = ViewModel.Explorer.OpenItem(item);
+            _typeAhead.Reset();
+            bool navigatesIntoContainer = item.IsDirectory || (item.IsArchive && !item.IsVirtual);
+            _ = OpenItemAndKeepGridFocusAsync(item, navigatesIntoContainer);
+        }
+    }
+
+    private async Task OpenItemAndKeepGridFocusAsync(ExplorerItem item, bool keepGridFocus)
+    {
+        if (ViewModel == null) return;
+        await ViewModel.Explorer.OpenItem(item);
+        if (keepGridFocus)
+        {
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                ExplorerGrid.Focus();
+            });
         }
     }
 
@@ -55,6 +73,12 @@ public partial class BrowserView : UserControl
 
     private void BrowserView_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key is Key.Escape or Key.Up or Key.Down or Key.Left or Key.Right
+            or Key.PageUp or Key.PageDown or Key.Home or Key.End)
+        {
+            _typeAhead.Reset();
+        }
+
         if (e.Key == Key.Space && ViewModel != null)
         {
             // If focused on an editable text element, allow normal space typing
@@ -83,6 +107,75 @@ public partial class BrowserView : UserControl
                 ViewModel.AudioPlayer.TogglePlay();
                 return;
             }
+        }
+    }
+
+    private void BrowserView_PreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (ViewModel == null || string.IsNullOrEmpty(e.Text))
+            return;
+
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
+            return;
+
+        if (e.OriginalSource is DependencyObject source &&
+            (FindVisualParent<TextBoxBase>(source) != null ||
+             FindVisualParent<PasswordBox>(source) != null ||
+             FindVisualParent<ComboBox>(source) != null ||
+             FindVisualParent<MenuBase>(source) != null ||
+             FindVisualParent<TreeView>(source) != null))
+        {
+            return;
+        }
+
+        string currentLocation = ViewModel.Explorer.CurrentPathDisplay;
+        if (!string.Equals(_lastTypeAheadLocation, currentLocation, StringComparison.Ordinal))
+        {
+            _typeAhead.Reset();
+            _lastTypeAheadLocation = currentLocation;
+        }
+
+        var items = ExplorerGrid.Items.OfType<ExplorerItem>().ToList();
+        if (items.Count == 0)
+            return;
+
+        var current = ExplorerGrid.SelectedItem as ExplorerItem;
+        var matched = _typeAhead.ProcessInput(items, current, e.Text);
+        if (matched != null)
+        {
+            SelectAndFocusExplorerItem(matched);
+            e.Handled = true;
+        }
+    }
+
+    private void SelectAndFocusExplorerItem(ExplorerItem item)
+    {
+        ExplorerGrid.SelectedItems.Clear();
+        ExplorerGrid.SelectedItem = item;
+        ExplorerGrid.CurrentItem = item;
+        if (ExplorerGrid.Columns.Count > 1)
+        {
+            ExplorerGrid.CurrentCell = new DataGridCellInfo(item, ExplorerGrid.Columns[1]);
+        }
+        ExplorerGrid.ScrollIntoView(item);
+
+        if (ExplorerGrid.ItemContainerGenerator.ContainerFromItem(item) is DataGridRow row)
+        {
+            row.Focus();
+        }
+        else
+        {
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                if (ExplorerGrid.ItemContainerGenerator.ContainerFromItem(item) is DataGridRow realizedRow)
+                {
+                    realizedRow.Focus();
+                }
+                else
+                {
+                    ExplorerGrid.Focus();
+                }
+            });
         }
     }
 
@@ -280,6 +373,7 @@ public partial class BrowserView : UserControl
 
     private void ExplorerGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        _typeAhead.Reset();
         _dragStartPoint = e.GetPosition(null);
         _isDragging = false;
         _deferredSingleSelectCandidate = null;

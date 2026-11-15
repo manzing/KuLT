@@ -544,4 +544,69 @@ public class UiWorkflowTests
             if (File.Exists(tempSettings)) File.Delete(tempSettings);
         }
     }
+
+    [Fact]
+    public void ExplorerTypeAhead_SupportsSingleLetterCyclingMultiCharPrefixAndWrapAround()
+    {
+        static ExplorerItem MakeItem(string name) => new()
+        {
+            Name = name,
+            FullPath = Path.Combine(@"C:\Test", name),
+            Kind = ItemKind.AudioFile
+        };
+
+        var items = new List<ExplorerItem>
+        {
+            MakeItem("001 Sub.wav"),
+            MakeItem("002 Lead.wav"),
+            MakeItem("Audio"),
+            MakeItem("Bass.wav"),
+            MakeItem("Bell.wav"),
+            MakeItem("Brass.wav"),
+            MakeItem("Cello.wav"),
+            MakeItem("Choir.wav"),
+        };
+
+        var typeAhead = new ExplorerTypeAhead(TimeSpan.FromMilliseconds(850));
+        var t0 = new DateTime(2026, 11, 11, 12, 0, 0, DateTimeKind.Utc);
+
+        // 1. Single letter from no selection -> first match from top
+        var current = typeAhead.ProcessInput(items, null, "b", t0);
+        Assert.Same(items[3], current); // Bass.wav
+
+        // 2. Repeated same single letter rapidly -> cycles through Bass -> Bell -> Brass -> wraps to Bass
+        current = typeAhead.ProcessInput(items, current, "b", t0.AddMilliseconds(200));
+        Assert.Same(items[4], current); // Bell.wav
+
+        current = typeAhead.ProcessInput(items, current, "b", t0.AddMilliseconds(400));
+        Assert.Same(items[5], current); // Brass.wav
+
+        current = typeAhead.ProcessInput(items, current, "b", t0.AddMilliseconds(600));
+        Assert.Same(items[3], current); // Bass.wav
+
+        // 3. Multi-character prefix within timeout ("ch" -> Choir)
+        var t1 = t0.AddSeconds(2); // expired buffer
+        current = typeAhead.ProcessInput(items, current, "c", t1);
+        Assert.Same(items[6], current); // Cello.wav
+        current = typeAhead.ProcessInput(items, current, "h", t1.AddMilliseconds(150));
+        Assert.Same(items[7], current); // Choir.wav
+
+        // 4. Multi-character prefix starting with repeated chars ("002")
+        var t2 = t1.AddSeconds(2);
+        current = typeAhead.ProcessInput(items, current, "0", t2);
+        Assert.Same(items[0], current); // 001 Sub.wav
+        current = typeAhead.ProcessInput(items, current, "0", t2.AddMilliseconds(100));
+        Assert.Same(items[0], current); // stays on 001 (matches "00")
+        current = typeAhead.ProcessInput(items, current, "2", t2.AddMilliseconds(200));
+        Assert.Same(items[1], current); // 002 Lead.wav
+
+        // 5. Wrap-around when item is earlier in list
+        var t3 = t2.AddSeconds(2);
+        current = typeAhead.ProcessInput(items, items[7], "a", t3);
+        Assert.Same(items[2], current); // Audio
+
+        // 6. Unmatched prefix returns null & leading space is ignored
+        Assert.Null(typeAhead.ProcessInput(items, current, "z", t3.AddSeconds(2)));
+        Assert.Null(typeAhead.ProcessInput(items, current, " ", t3.AddSeconds(4)));
+    }
 }
