@@ -115,8 +115,14 @@
     <sys:String x:Key="Loc_ConvertStudio_CleanWorkFiles">Clean intermediate LC workfiles on completion</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CheckPathLength">Check maximum internal NKX path lengths (&lt; 255 chars)</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_DummyFill">Generate silent NCW dummies for removed audio</sys:String>
-    <sys:String x:Key="Loc_ConvertStudio_PauseAfterNkx">Pause after extraction for manual edits</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PauseAfterNkx">Pause before conversion for manual edits or strip</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_MergeMonoliths">Merge all monoliths into a single consolidated NKX sequence</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PreStripLabel">Pre-strip sample pattern(s):</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PreStripTooltip">Comma-separated patterns to exclude before conversion (e.g. *Surround*, *Mic3*). Excluded samples bypass audio resampling and dither entirely.</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_StripPatternLabel">Strip sample pattern(s):</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ExcludeMatches">Exclude Matches</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ApplyToAllRemaining">Apply this pattern to all subsequent NKX archives without prompting</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ResumeAndRepack">Resume &amp; Repack</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_SequentialAdvisory">Tasks are executed strictly sequentially to maximize NVMe/SSD transfer rates.</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Start Conversion</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Cancel</sys:String>

@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using ConNCW.Core.Models;
@@ -127,6 +128,9 @@ public sealed class LibraryConversionService
         else
         {
             // Strict 1:1 Monolith mode (Modes 1, 2 without merge, 3, 4)
+            string? runningStripPatterns = options.StripPatterns;
+            bool skipFuturePauses = !string.IsNullOrWhiteSpace(runningStripPatterns);
+
             for (int i = 0; i < nkxFiles.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -142,14 +146,34 @@ public sealed class LibraryConversionService
                     Message = $"Processing monolith [{i + 1}/{nkxFiles.Count}]: {Path.GetFileName(nkx)}"
                 });
 
-                await ProcessSingleMonolithAsync(nkx, targetNkx, options, result, progress, cancellationToken);
+                bool shouldPromptPause = options.PauseAfterNkx && options.PauseHandler != null && !skipFuturePauses;
+
+                var (newPatterns, applyToAll) = await ProcessSingleMonolithAsync(
+                    nkx,
+                    targetNkx,
+                    options,
+                    runningStripPatterns,
+                    shouldPromptPause,
+                    result,
+                    progress,
+                    cancellationToken);
+
+                if (!string.IsNullOrWhiteSpace(newPatterns))
+                {
+                    runningStripPatterns = newPatterns;
+                }
+                if (applyToAll)
+                {
+                    skipFuturePauses = true;
+                }
+
                 result.MonolithsProcessed++;
             }
 
             // Process loose audio files outside monoliths
             if (looseAudioFiles.Count > 0)
             {
-                await ProcessLooseAudioAsync(looseAudioFiles, srcDir, dstDir, options, result, progress, cancellationToken);
+                await ProcessLooseAudioAsync(looseAudioFiles, srcDir, dstDir, options, runningStripPatterns, result, progress, cancellationToken);
             }
         }
 
@@ -207,10 +231,12 @@ public sealed class LibraryConversionService
         return result;
     }
 
-    private async Task ProcessSingleMonolithAsync(
+    private async Task<(string? confirmedPatterns, bool applyToAll)> ProcessSingleMonolithAsync(
         string sourceNkxPath,
         string destinationNkxPath,
         LibraryConversionOptions options,
+        string? activeStripPatterns,
+        bool shouldPromptPause,
         LibraryConversionResult result,
         IProgress<TaskProgress>? progress,
         CancellationToken cancellationToken)
@@ -224,6 +250,9 @@ public sealed class LibraryConversionService
         // Create isolated staging directory for unpacking and repacking
         string stagingDir = Path.Combine(targetDir ?? Path.GetTempPath(), $"_klt_tmp_{Guid.NewGuid():N}");
         ExtendedPath.CreateDirectory(stagingDir);
+
+        bool applyToAll = false;
+        string? effectivePatterns = activeStripPatterns;
 
         try
         {
@@ -243,13 +272,102 @@ public sealed class LibraryConversionService
                 CancellationToken = cancellationToken
             };
 
+            // Interactive Pause (Mode 2 Advanced or Mode 4 Strip) BEFORE heavy audio conversion
+            PauseContext? pauseCtx = null;
+            if (shouldPromptPause && options.PauseHandler != null)
+            {
+                var audioPaths = audioEntries.Select(e => e.RelativePath).ToList();
+                pauseCtx = new PauseContext(
+                    Path.GetFileNameWithoutExtension(sourceNkxPath),
+                    audioPaths,
+                    entries.Count,
+                    stagingDir);
+
+                progress?.Report(new TaskProgress
+                {
+                    Message = $"Interactive pause active for '{Path.GetFileName(sourceNkxPath)}'. {audioEntries.Count} audio sample(s) found. Waiting for user input..."
+                });
+
+                var pauseResult = await options.PauseHandler(pauseCtx);
+                if (pauseResult.Action == PauseAction.Cancel)
+                {
+                    throw new OperationCanceledException("Conversion cancelled during interactive pause.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(pauseResult.ConfirmedStripPatterns))
+                {
+                    effectivePatterns = pauseResult.ConfirmedStripPatterns;
+                }
+
+                applyToAll = pauseResult.ApplyToAllRemainingMonoliths;
+            }
+
+            // Partition audio entries: stripped entries vs kept entries
+            var stripRegexes = !string.IsNullOrWhiteSpace(effectivePatterns)
+                ? PauseContext.CompileRegexes(effectivePatterns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                : new List<Regex>();
+
+            var keptAudioEntries = new List<ArchiveEntry>();
+            var strippedAudioEntries = new List<ArchiveEntry>();
+
+            foreach (var entry in audioEntries)
+            {
+                string fileName = Path.GetFileName(entry.RelativePath);
+                bool isExcluded = stripRegexes.Count > 0 &&
+                                  stripRegexes.Any(r => r.IsMatch(fileName) || r.IsMatch(entry.RelativePath));
+
+                // Also honor manual exclusion/deletion recorded in pauseCtx
+                if (pauseCtx != null &&
+                    (pauseCtx.DeletedOrStrippedEntries.Contains(entry.RelativePath) ||
+                     pauseCtx.DeletedOrStrippedEntries.Contains(fileName)))
+                {
+                    isExcluded = true;
+                }
+
+                if (isExcluded)
+                {
+                    strippedAudioEntries.Add(entry);
+                }
+                else
+                {
+                    keptAudioEntries.Add(entry);
+                }
+            }
+
+            // 1. Handle stripped audio entries: BYPASS ReSampler/dither completely!
+            // If dummy fill is enabled, probe channels (24 bytes) and write silent dummy NCW directly.
+            int localDummies = 0;
+            if (options.EnableDummyFill)
+            {
+                foreach (var stripped in strippedAudioEntries)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    int channels = ProbeChannelsFromArchiveEntry(archive, stripped, archiveLock);
+                    string normalizedRel = StagingRelativePath(stripped.RelativePath);
+                    initialInventory[normalizedRel] = channels;
+
+                    string destPath = Path.Combine(stagingDir, normalizedRel);
+                    destPath = Path.ChangeExtension(destPath, ".ncw");
+                    string? destSubDir = Path.GetDirectoryName(destPath);
+                    if (!string.IsNullOrEmpty(destSubDir) && !ExtendedPath.DirectoryExists(destSubDir))
+                    {
+                        ExtendedPath.CreateDirectory(destSubDir);
+                    }
+
+                    DummyAssetProvider.WriteDummyNcw(destPath, channels);
+                    localDummies++;
+                }
+            }
+
+            result.DummiesInserted += localDummies;
+
+            // 2. Extract and convert ONLY kept audio entries in RAM
             int processedAudio = 0;
             int localAudioConverted = 0;
             int localAudioPreserved = 0;
-            int localDummies = 0;
 
-            // Extract and convert audio in RAM
-            await Parallel.ForEachAsync(audioEntries, parallelOptions, async (entry, ct) =>
+            await Parallel.ForEachAsync(keptAudioEntries, parallelOptions, async (entry, ct) =>
             {
                 ct.ThrowIfCancellationRequested();
 
@@ -309,23 +427,22 @@ public sealed class LibraryConversionService
                 }
 
                 int currentCount = Interlocked.Increment(ref processedAudio);
-                if (currentCount % 25 == 0 || currentCount == audioEntries.Count)
+                if (currentCount % 25 == 0 || currentCount == keptAudioEntries.Count)
                 {
                     progress?.Report(new TaskProgress
                     {
                         ItemsProcessed = currentCount,
-                        TotalItems = audioEntries.Count,
+                        TotalItems = keptAudioEntries.Count,
                         CurrentItemName = Path.GetFileName(entry.RelativePath),
-                        Message = $"Converted audio [{currentCount}/{audioEntries.Count}] from {Path.GetFileName(sourceNkxPath)}"
+                        Message = $"Converted audio [{currentCount}/{keptAudioEntries.Count}] from {Path.GetFileName(sourceNkxPath)}"
                     });
                 }
             });
 
             result.AudioSamplesConverted += localAudioConverted;
             result.AudioSamplesPreserved += localAudioPreserved;
-            result.DummiesInserted += localDummies;
 
-            // Extract non-audio entries directly to staging
+            // 3. Extract non-audio entries directly to staging
             foreach (var nonAudio in nonAudioEntries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -342,23 +459,7 @@ public sealed class LibraryConversionService
                 await stream.CopyToAsync(outFs, cancellationToken);
             }
 
-            // Interactive Pause (Mode 2 Advanced or Mode 4 Strip)
-            if (options.PauseAfterNkx && options.PauseHandler != null)
-            {
-                var pauseCtx = new PauseContext(Path.GetFileNameWithoutExtension(sourceNkxPath), stagingDir, entries.Count);
-                progress?.Report(new TaskProgress
-                {
-                    Message = $"Interactive pause active for '{Path.GetFileName(sourceNkxPath)}'. Waiting for user input..."
-                });
-
-                var pauseResult = await options.PauseHandler(pauseCtx);
-                if (pauseResult.Action == PauseAction.Cancel)
-                {
-                    throw new OperationCanceledException("Conversion cancelled during interactive pause.");
-                }
-            }
-
-            // Dummy Fill check: Replace any manually stripped or deleted samples with silent dummies
+            // 4. Dummy Fill safety check: Replace any manually stripped or deleted samples with silent dummies
             if (options.EnableDummyFill)
             {
                 int dummiesAdded = 0;
@@ -385,7 +486,7 @@ public sealed class LibraryConversionService
                 }
             }
 
-            // Repack monolith using NkxArchiveWriter
+            // 5. Repack monolith using NkxArchiveWriter
             progress?.Report(new TaskProgress
             {
                 Message = $"Repacking monolith container '{Path.GetFileName(destinationNkxPath)}'..."
@@ -416,6 +517,8 @@ public sealed class LibraryConversionService
             {
                 throw new InvalidOperationException($"Failed to repack archive '{destinationNkxPath}'. Failed files: {packResult.FailedFiles.Count}");
             }
+
+            return (effectivePatterns, applyToAll);
         }
         finally
         {
@@ -447,6 +550,42 @@ public sealed class LibraryConversionService
         {
             var initialInventory = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
+            string? effectivePatterns = options.StripPatterns;
+
+            // Interactive Pause (Mode 2 or Mode 4) BEFORE conversion if requested
+            if (options.PauseAfterNkx && options.PauseHandler != null)
+            {
+                var allAudioPaths = new List<string>();
+                int totalFiles = 0;
+                foreach (var nkx in nkxFiles)
+                {
+                    using var archive = NkxArchive.Open(nkx);
+                    var audioEntries = archive.Entries.Where(e => !e.IsDirectory && IsAudioEntry(e.RelativePath));
+                    allAudioPaths.AddRange(audioEntries.Select(e => e.RelativePath));
+                    totalFiles += archive.Entries.Count(e => !e.IsDirectory);
+                }
+                allAudioPaths.AddRange(looseAudioFiles.Select(f => Path.GetRelativePath(sourceDir, f)));
+                totalFiles += looseAudioFiles.Count;
+
+                var pauseCtx = new PauseContext(options.MergeBaseName, allAudioPaths, totalFiles, stagingDir);
+                var pauseResult = await options.PauseHandler(pauseCtx);
+                if (pauseResult.Action == PauseAction.Cancel)
+                {
+                    throw new OperationCanceledException("Conversion cancelled during interactive pause.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(pauseResult.ConfirmedStripPatterns))
+                {
+                    effectivePatterns = pauseResult.ConfirmedStripPatterns;
+                }
+            }
+
+            var stripRegexes = !string.IsNullOrWhiteSpace(effectivePatterns)
+                ? PauseContext.CompileRegexes(effectivePatterns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                : new List<Regex>();
+
+            object archiveLock = new();
+
             // 1. Unpack all monoliths into central staging directory
             foreach (var nkx in nkxFiles)
             {
@@ -465,20 +604,37 @@ public sealed class LibraryConversionService
                         ExtendedPath.CreateDirectory(dir);
                     }
 
-                    using var stream = archive.OpenEntryStream(entry);
-                    byte[] bytes = new byte[entry.Size];
-                    int totalRead = 0;
-                    while (totalRead < entry.Size)
-                    {
-                        int r = stream.Read(bytes, totalRead, (int)entry.Size - totalRead);
-                        if (r <= 0) break;
-                        totalRead += r;
-                    }
-
                     if (IsAudioEntry(entry.RelativePath))
                     {
-                        int channels = ProbeChannels(bytes, entry.RelativePath);
-                        initialInventory[normalizedRel] = channels;
+                        string fileName = Path.GetFileName(entry.RelativePath);
+                        bool isExcluded = stripRegexes.Count > 0 &&
+                                          stripRegexes.Any(r => r.IsMatch(fileName) || r.IsMatch(entry.RelativePath));
+
+                        if (isExcluded)
+                        {
+                            if (options.EnableDummyFill)
+                            {
+                                int channels = ProbeChannelsFromArchiveEntry(archive, entry, archiveLock);
+                                initialInventory[normalizedRel] = channels;
+                                string dummyDest = Path.ChangeExtension(destPath, ".ncw");
+                                DummyAssetProvider.WriteDummyNcw(dummyDest, channels);
+                                result.DummiesInserted++;
+                            }
+                            continue;
+                        }
+
+                        using var stream = archive.OpenEntryStream(entry);
+                        byte[] bytes = new byte[entry.Size];
+                        int totalRead = 0;
+                        while (totalRead < entry.Size)
+                        {
+                            int r = stream.Read(bytes, totalRead, (int)entry.Size - totalRead);
+                            if (r <= 0) break;
+                            totalRead += r;
+                        }
+
+                        int ch = ProbeChannels(bytes, entry.RelativePath);
+                        initialInventory[normalizedRel] = ch;
 
                         if (options.WorkflowMode == ConversionWorkflowMode.Strip)
                         {
@@ -493,7 +649,9 @@ public sealed class LibraryConversionService
                     }
                     else
                     {
-                        ExtendedPath.WriteAllBytes(destPath, bytes);
+                        using var stream = archive.OpenEntryStream(entry);
+                        using var outFs = ExtendedPath.OpenWrite(destPath);
+                        await stream.CopyToAsync(outFs, cancellationToken);
                     }
                 }
                 result.MonolithsProcessed++;
@@ -509,6 +667,28 @@ public sealed class LibraryConversionService
                 if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
                 {
                     ExtendedPath.CreateDirectory(dir);
+                }
+
+                string fileName = Path.GetFileName(loose);
+                bool isExcluded = stripRegexes.Count > 0 &&
+                                  stripRegexes.Any(r => r.IsMatch(fileName) || r.IsMatch(rel));
+
+                if (isExcluded)
+                {
+                    if (options.EnableDummyFill)
+                    {
+                        byte[] head = new byte[Math.Min(24, (int)new FileInfo(loose).Length)];
+                        using (var fs = File.OpenRead(loose))
+                        {
+                            fs.ReadExactly(head);
+                        }
+                        int ch = ProbeChannels(head, loose);
+                        initialInventory[rel] = ch;
+                        string dummyDest = Path.ChangeExtension(destPath, ".ncw");
+                        DummyAssetProvider.WriteDummyNcw(dummyDest, ch);
+                        result.DummiesInserted++;
+                    }
+                    continue;
                 }
 
                 byte[] bytes = File.ReadAllBytes(loose);
@@ -527,18 +707,7 @@ public sealed class LibraryConversionService
                 }
             }
 
-            // 3. Interactive Pause (Mode 2 or Mode 4)
-            if (options.PauseAfterNkx && options.PauseHandler != null)
-            {
-                var pauseCtx = new PauseContext(options.MergeBaseName, stagingDir, initialInventory.Count);
-                var pauseResult = await options.PauseHandler(pauseCtx);
-                if (pauseResult.Action == PauseAction.Cancel)
-                {
-                    throw new OperationCanceledException("Conversion cancelled during interactive pause.");
-                }
-            }
-
-            // 4. Dummy Fill check
+            // 3. Dummy Fill safety check
             if (options.EnableDummyFill)
             {
                 int dummiesAdded = 0;
@@ -556,7 +725,7 @@ public sealed class LibraryConversionService
                 result.DummiesInserted += dummiesAdded;
             }
 
-            // 5. Repack central monolith
+            // 4. Repack central monolith
             string finalArchiveDest = Path.Combine(destinationDir, $"{options.MergeBaseName}.nkx");
             var packOptions = new NkxArchiveWriter.PackOptions
             {
@@ -593,6 +762,7 @@ public sealed class LibraryConversionService
         string sourceDir,
         string destinationDir,
         LibraryConversionOptions options,
+        string? activeStripPatterns,
         LibraryConversionResult result,
         IProgress<TaskProgress>? progress,
         CancellationToken cancellationToken)
@@ -603,6 +773,10 @@ public sealed class LibraryConversionService
             MaxDegreeOfParallelism = maxDegreeOfParallelism,
             CancellationToken = cancellationToken
         };
+
+        var stripRegexes = !string.IsNullOrWhiteSpace(activeStripPatterns)
+            ? PauseContext.CompileRegexes(activeStripPatterns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            : new List<Regex>();
 
         int count = 0;
         int localLooseConverted = 0;
@@ -622,6 +796,26 @@ public sealed class LibraryConversionService
             if (!string.IsNullOrEmpty(dir) && !ExtendedPath.DirectoryExists(dir))
             {
                 ExtendedPath.CreateDirectory(dir);
+            }
+
+            string fileName = Path.GetFileName(audioFile);
+            bool isExcluded = stripRegexes.Count > 0 &&
+                              stripRegexes.Any(r => r.IsMatch(fileName) || r.IsMatch(rel));
+
+            if (isExcluded)
+            {
+                if (options.EnableDummyFill)
+                {
+                    byte[] head = new byte[Math.Min(24, (int)new FileInfo(audioFile).Length)];
+                    using (var fs = File.OpenRead(audioFile))
+                    {
+                        fs.ReadExactly(head);
+                    }
+                    int ch = ProbeChannels(head, audioFile);
+                    DummyAssetProvider.WriteDummyNcw(targetPath, ch);
+                    Interlocked.Increment(ref localLooseDummies);
+                }
+                return;
             }
 
             byte[] bytes = await File.ReadAllBytesAsync(audioFile, ct);
@@ -662,7 +856,7 @@ public sealed class LibraryConversionService
                     ItemsProcessed = cur,
                     TotalItems = looseAudioFiles.Count,
                     CurrentItemName = Path.GetFileName(audioFile),
-                    Message = $"Converted loose audio [{cur}/{looseAudioFiles.Count}]"
+                    Message = $"Processed loose audio [{cur}/{looseAudioFiles.Count}]"
                 });
             }
         });
@@ -735,13 +929,43 @@ public sealed class LibraryConversionService
             {
                 // In NCW, channels is uint16 at offset 8
                 ushort ch = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(8, 2));
-                if (ch == 1 || ch == 2) return ch;
+                if (ch is >= 1 and <= 32) return ch;
             }
             else if (ext == ".wav")
             {
                 // In standard WAV PCM, channels is uint16 at offset 22
                 ushort ch = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(22, 2));
-                if (ch == 1 || ch == 2) return ch;
+                if (ch is >= 1 and <= 32) return ch;
+            }
+        }
+        catch { }
+
+        return 2;
+    }
+
+    private static int ProbeChannelsFromArchiveEntry(IArchiveReader archive, ArchiveEntry entry, object archiveLock)
+    {
+        string ext = Path.GetExtension(entry.RelativePath).ToLowerInvariant();
+        try
+        {
+            lock (archiveLock)
+            {
+                using var stream = archive.OpenEntryStream(entry);
+                byte[] header = new byte[24];
+                int read = stream.Read(header, 0, 24);
+                if (read >= 24)
+                {
+                    if (ext == ".ncw")
+                    {
+                        ushort ch = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(8, 2));
+                        if (ch is >= 1 and <= 32) return ch;
+                    }
+                    else if (ext == ".wav")
+                    {
+                        ushort ch = BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(22, 2));
+                        if (ch is >= 1 and <= 32) return ch;
+                    }
+                }
             }
         }
         catch { }

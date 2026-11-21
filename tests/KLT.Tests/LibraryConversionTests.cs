@@ -11,6 +11,7 @@ using KLT.App.ViewModels;
 using KLT.Application.Conversion;
 using KLT.Application.Tasks;
 using NKXTool.Core;
+using NKXTool.Core.Containers.Nkx;
 using Xunit;
 
 public class LibraryConversionTests
@@ -245,6 +246,130 @@ public class LibraryConversionTests
             Assert.All(vm.Queue, i => Assert.Equal("Completed", i.Status));
             Assert.True(File.Exists(Path.Combine(lib1Dst, "Percussion.nkx")));
             Assert.True(File.Exists(Path.Combine(lib2Dst, "Percussion.nkx")));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true);
+        }
+    }
+
+    [Fact]
+    public async Task ConvertLibraryAsync_PreFiltering_BypassesAudioConversionForExcludedSamples()
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), $"KLT_PreFilterTest_{Guid.NewGuid():N}");
+        string srcDir = Path.Combine(tempRoot, "SourceLib");
+        string dstDir = Path.Combine(tempRoot, "DestLib");
+        string staging = Path.Combine(tempRoot, "PackStaging");
+
+        Directory.CreateDirectory(srcDir);
+        Directory.CreateDirectory(Path.Combine(staging, "Samples"));
+
+        byte[] ncwBytes = DummyAssetProvider.GetDummyNcwBytes(2);
+        File.WriteAllBytes(Path.Combine(staging, "Samples", "Kick_Close.ncw"), ncwBytes);
+        File.WriteAllBytes(Path.Combine(staging, "Samples", "Kick_Surround.ncw"), ncwBytes);
+        File.WriteAllBytes(Path.Combine(staging, "Samples", "Snare_Close.ncw"), ncwBytes);
+        File.WriteAllBytes(Path.Combine(staging, "Samples", "Snare_Surround.ncw"), ncwBytes);
+
+        string testNkx = Path.Combine(srcDir, "Drums.nkx");
+        await NkxArchiveWriter.PackAsync(new NkxArchiveWriter.PackOptions
+        {
+            SourcePathOrFileList = staging,
+            OutputFilePath = testNkx
+        });
+
+        try
+        {
+            var service = new LibraryConversionService();
+            var options = new LibraryConversionOptions
+            {
+                SourceDirectory = srcDir,
+                DestinationDirectory = dstDir,
+                WorkflowMode = ConversionWorkflowMode.Advanced,
+                ReSamplerProfileId = 6,
+                EnableDummyFill = true,
+                StripPatterns = "*Surround*"
+            };
+
+            var result = await service.ConvertLibraryAsync(options);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(2, result.DummiesInserted);
+            Assert.Equal(2, result.AudioSamplesConverted); // Only the 2 Close samples were converted
+
+            // Verify repacked archive contains all 4 files (2 converted + 2 dummies)
+            string outNkx = Path.Combine(dstDir, "Drums.nkx");
+            Assert.True(File.Exists(outNkx));
+            using var archive = NkxArchive.Open(outNkx);
+            Assert.Equal(4, archive.Entries.Count(e => !e.IsDirectory));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true);
+        }
+    }
+
+    [Fact]
+    public async Task ConvertLibraryAsync_MultiNkx_AppliesPatternToAllWithoutRePrompting()
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), $"KLT_MultiNkxTest_{Guid.NewGuid():N}");
+        string srcDir = Path.Combine(tempRoot, "SourceLib");
+        string dstDir = Path.Combine(tempRoot, "DestLib");
+        string staging1 = Path.Combine(tempRoot, "Staging1");
+        string staging2 = Path.Combine(tempRoot, "Staging2");
+
+        Directory.CreateDirectory(srcDir);
+        Directory.CreateDirectory(Path.Combine(staging1, "Samples"));
+        Directory.CreateDirectory(Path.Combine(staging2, "Samples"));
+
+        byte[] ncwBytes = DummyAssetProvider.GetDummyNcwBytes(2);
+        File.WriteAllBytes(Path.Combine(staging1, "Samples", "Voice_Close.ncw"), ncwBytes);
+        File.WriteAllBytes(Path.Combine(staging1, "Samples", "Voice_Surround.ncw"), ncwBytes);
+
+        File.WriteAllBytes(Path.Combine(staging2, "Samples", "Flute_Close.ncw"), ncwBytes);
+        File.WriteAllBytes(Path.Combine(staging2, "Samples", "Flute_Surround.ncw"), ncwBytes);
+
+        await NkxArchiveWriter.PackAsync(new NkxArchiveWriter.PackOptions
+        {
+            SourcePathOrFileList = staging1,
+            OutputFilePath = Path.Combine(srcDir, "Part1.nkx")
+        });
+
+        await NkxArchiveWriter.PackAsync(new NkxArchiveWriter.PackOptions
+        {
+            SourcePathOrFileList = staging2,
+            OutputFilePath = Path.Combine(srcDir, "Part2.nkx")
+        });
+
+        try
+        {
+            int pauseInvocations = 0;
+            var service = new LibraryConversionService();
+            var options = new LibraryConversionOptions
+            {
+                SourceDirectory = srcDir,
+                DestinationDirectory = dstDir,
+                WorkflowMode = ConversionWorkflowMode.Advanced,
+                ReSamplerProfileId = 6,
+                EnableDummyFill = true,
+                PauseAfterNkx = true,
+                PauseHandler = async ctx =>
+                {
+                    pauseInvocations++;
+                    await Task.Yield();
+                    return PauseResult.Proceed(patterns: "*Surround*", applyToAll: true);
+                }
+            };
+
+            var result = await service.ConvertLibraryAsync(options);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(1, pauseInvocations); // Must be prompted only once!
+            Assert.Equal(2, result.MonolithsProcessed);
+            Assert.Equal(2, result.DummiesInserted); // 1 Surround sample per monolith
+            Assert.Equal(2, result.AudioSamplesConverted); // 1 Close sample per monolith
+
+            Assert.True(File.Exists(Path.Combine(dstDir, "Part1.nkx")));
+            Assert.True(File.Exists(Path.Combine(dstDir, "Part2.nkx")));
         }
         finally
         {

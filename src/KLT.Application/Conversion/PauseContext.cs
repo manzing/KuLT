@@ -16,18 +16,38 @@ public sealed class PauseResult
 {
     public PauseAction Action { get; init; } = PauseAction.Proceed;
 
-    public static PauseResult Proceed() => new() { Action = PauseAction.Proceed };
+    /// <summary>
+    /// Confirmed comma-separated strip patterns (e.g. "*Surround*, *Mic3*") to apply to entries.
+    /// </summary>
+    public string? ConfirmedStripPatterns { get; init; }
+
+    /// <summary>
+    /// When true, automatically applies the confirmed patterns to all remaining monolith archives
+    /// without re-prompting the user interactively on subsequent archives.
+    /// </summary>
+    public bool ApplyToAllRemainingMonoliths { get; init; }
+
+    public static PauseResult Proceed(string? patterns = null, bool applyToAll = false) => new()
+    {
+        Action = PauseAction.Proceed,
+        ConfirmedStripPatterns = patterns,
+        ApplyToAllRemainingMonoliths = applyToAll
+    };
+
     public static PauseResult Cancel() => new() { Action = PauseAction.Cancel };
 }
 
 public sealed class PauseContext
 {
     public required string LibraryName { get; init; }
-    public required string StagingDirectory { get; init; }
+    public string? StagingDirectory { get; init; }
     public required int TotalUnpackedFiles { get; init; }
 
     public int RemainingAudioCount { get; private set; }
     public IReadOnlyList<string> CurrentAudioFiles { get; private set; } = Array.Empty<string>();
+
+    private readonly HashSet<string> _deletedOrStripped = new(StringComparer.OrdinalIgnoreCase);
+    public IReadOnlyCollection<string> DeletedOrStrippedEntries => _deletedOrStripped;
 
     [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
     public PauseContext(string libraryName, string stagingDirectory, int totalUnpackedFiles)
@@ -38,18 +58,27 @@ public sealed class PauseContext
         RefreshCurrentAudioFiles();
     }
 
+    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+    public PauseContext(string libraryName, IReadOnlyList<string> audioEntryPaths, int totalFiles, string? stagingDirectory = null)
+    {
+        LibraryName = libraryName;
+        StagingDirectory = stagingDirectory;
+        TotalUnpackedFiles = totalFiles;
+        CurrentAudioFiles = audioEntryPaths;
+        RemainingAudioCount = audioEntryPaths.Count;
+    }
+
     public void RefreshCurrentAudioFiles()
     {
-        if (Directory.Exists(StagingDirectory))
+        if (!string.IsNullOrEmpty(StagingDirectory) && Directory.Exists(StagingDirectory))
         {
             CurrentAudioFiles = Directory.GetFiles(StagingDirectory, "*.*", SearchOption.AllDirectories)
                 .Where(f => f.EndsWith(".ncw", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
                 .ToList();
             RemainingAudioCount = CurrentAudioFiles.Count;
         }
-        else
+        else if (CurrentAudioFiles.Count == 0)
         {
-            CurrentAudioFiles = Array.Empty<string>();
             RemainingAudioCount = 0;
         }
     }
@@ -77,7 +106,8 @@ public sealed class PauseContext
     }
 
     /// <summary>
-    /// Returns audio samples in staging matching the provided patterns without deleting them.
+    /// Returns audio samples matching the provided patterns without deleting them.
+    /// Supports both staged disk files and in-memory archive entry catalogs.
     /// </summary>
     public IReadOnlyList<string> GetMatchingFiles(IEnumerable<string> rawPatterns)
     {
@@ -88,7 +118,10 @@ public sealed class PauseContext
         foreach (var file in CurrentAudioFiles)
         {
             string fileName = Path.GetFileName(file);
-            string relPath = Path.GetRelativePath(StagingDirectory, file);
+            string relPath = !string.IsNullOrEmpty(StagingDirectory) && Directory.Exists(StagingDirectory)
+                ? Path.GetRelativePath(StagingDirectory, file)
+                : file;
+
             if (regexes.Any(r => r.IsMatch(fileName) || r.IsMatch(relPath)))
             {
                 matches.Add(file);
@@ -98,7 +131,8 @@ public sealed class PauseContext
     }
 
     /// <summary>
-    /// Deletes audio samples in staging matching the provided patterns (e.g. "Surround", "*Mic3*").
+    /// Excludes or deletes audio samples matching the provided patterns (e.g. "Surround", "*Mic3*").
+    /// If files exist on disk in StagingDirectory, deletes them. Also tracks excluded entries in memory.
     /// </summary>
     public int DeleteMatchingFiles(IEnumerable<string> rawPatterns)
     {
@@ -106,24 +140,42 @@ public sealed class PauseContext
         if (regexes.Count == 0) return 0;
 
         int deleted = 0;
-        foreach (var file in CurrentAudioFiles.ToList())
+        var toRemove = new List<string>();
+
+        foreach (var file in CurrentAudioFiles)
         {
             string fileName = Path.GetFileName(file);
-            string relPath = Path.GetRelativePath(StagingDirectory, file);
+            string relPath = !string.IsNullOrEmpty(StagingDirectory) && Directory.Exists(StagingDirectory)
+                ? Path.GetRelativePath(StagingDirectory, file)
+                : file;
 
             bool matches = regexes.Any(r => r.IsMatch(fileName) || r.IsMatch(relPath));
             if (matches)
             {
-                try
+                toRemove.Add(file);
+                if (!string.IsNullOrEmpty(StagingDirectory) && File.Exists(file))
                 {
-                    File.Delete(file);
-                    deleted++;
+                    try
+                    {
+                        File.Delete(file);
+                    }
+                    catch { }
                 }
-                catch { }
+                deleted++;
             }
         }
 
-        RefreshCurrentAudioFiles();
+        if (toRemove.Count > 0)
+        {
+            var updated = CurrentAudioFiles.Except(toRemove, StringComparer.OrdinalIgnoreCase).ToList();
+            CurrentAudioFiles = updated;
+            RemainingAudioCount = updated.Count;
+            foreach (var r in toRemove)
+            {
+                _deletedOrStripped.Add(r);
+            }
+        }
+
         return deleted;
     }
 }

@@ -413,26 +413,35 @@ public class UiWorkflowTests
     [Fact]
     public void CommandLineResolverDetectsValidArchivesAndDirectories()
     {
-        string testSamples = @"C:\Dev\AI-Workspaces\REA\innkx\Kontakt_files";
-        string nicntPath = Path.Combine(testSamples, "Brass Ensemble.nicnt");
+        string tempDir = Path.Combine(Path.GetTempPath(), $"KLT_CliTest_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        string nicntPath = Path.Combine(tempDir, "Brass Ensemble.nicnt");
+        File.WriteAllText(nicntPath, "dummy");
 
-        // 1. Valid file target
-        string[] argsWithNicnt = { "KLT.exe", nicntPath };
-        string? resolved = MainViewModel.ResolveCommandLineTarget(argsWithNicnt);
-        Assert.NotNull(resolved);
-        Assert.Equal(Path.GetFullPath(nicntPath), resolved);
+        try
+        {
+            // 1. Valid file target
+            string[] argsWithNicnt = { "KLT.exe", nicntPath };
+            string? resolved = MainViewModel.ResolveCommandLineTarget(argsWithNicnt);
+            Assert.NotNull(resolved);
+            Assert.Equal(Path.GetFullPath(nicntPath), resolved);
 
-        // 2. Valid directory target
-        string[] argsWithDir = { "KLT.exe", testSamples };
-        string? resolvedDir = MainViewModel.ResolveCommandLineTarget(argsWithDir);
-        Assert.NotNull(resolvedDir);
-        Assert.Equal(Path.GetFullPath(testSamples), resolvedDir);
+            // 2. Valid directory target
+            string[] argsWithDir = { "KLT.exe", tempDir };
+            string? resolvedDir = MainViewModel.ResolveCommandLineTarget(argsWithDir);
+            Assert.NotNull(resolvedDir);
+            Assert.Equal(Path.GetFullPath(tempDir), resolvedDir);
 
-        // 3. Flags preceding target
-        string[] argsWithFlags = { "KLT.exe", "--headless", "-v", nicntPath };
-        string? resolvedFlagged = MainViewModel.ResolveCommandLineTarget(argsWithFlags);
-        Assert.NotNull(resolvedFlagged);
-        Assert.Equal(Path.GetFullPath(nicntPath), resolvedFlagged);
+            // 3. Flags preceding target
+            string[] argsWithFlags = { "KLT.exe", "--headless", "-v", nicntPath };
+            string? resolvedFlagged = MainViewModel.ResolveCommandLineTarget(argsWithFlags);
+            Assert.NotNull(resolvedFlagged);
+            Assert.Equal(Path.GetFullPath(nicntPath), resolvedFlagged);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
     }
 
     [Fact]

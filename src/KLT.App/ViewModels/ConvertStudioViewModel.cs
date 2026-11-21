@@ -90,6 +90,12 @@ public partial class ConvertStudioViewModel : ObservableObject
     private string _stripPatternInput = string.Empty;
 
     [ObservableProperty]
+    private string _preStripPatterns = string.Empty;
+
+    [ObservableProperty]
+    private bool _applyStripToAllRemaining = true;
+
+    [ObservableProperty]
     private int _remainingSamplesInStaging = 0;
 
     private TaskCompletionSource<PauseResult>? _pauseTcs;
@@ -430,6 +436,8 @@ public partial class ConvertStudioViewModel : ObservableObject
             PauseAfterNkx = PauseAfterNkx,
             MergeAllMonoliths = MergeAllMonoliths,
             MergeBaseName = string.IsNullOrWhiteSpace(MergeBaseName) ? "MergedLibrary" : MergeBaseName,
+            StripPatterns = !string.IsNullOrWhiteSpace(PreStripPatterns) ? PreStripPatterns : null,
+            ApplyStripToAllNkx = true,
             PauseHandler = HandlePauseAsync
         };
 
@@ -552,9 +560,15 @@ public partial class ConvertStudioViewModel : ObservableObject
         Application.Current?.Dispatcher?.InvokeAsync(() =>
         {
             IsPaused = true;
-            StagingPath = ctx.StagingDirectory;
+            StagingPath = ctx.StagingDirectory ?? string.Empty;
             RemainingSamplesInStaging = ctx.RemainingAudioCount;
-            PauseMessage = $"Paused for '{ctx.LibraryName}': {ctx.RemainingAudioCount} audio sample(s) staged. Inspect files, strip patterns below, or click Resume.";
+
+            if (string.IsNullOrWhiteSpace(StripPatternInput) && !string.IsNullOrWhiteSpace(PreStripPatterns))
+            {
+                StripPatternInput = PreStripPatterns;
+            }
+
+            PauseMessage = $"Paused for '{ctx.LibraryName}': {ctx.RemainingAudioCount} audio sample(s) found in archive. Define patterns to exclude before conversion, or click Resume.";
             StatusMessage = PauseMessage;
             UpdateStripPatternPreview();
         });
@@ -569,7 +583,8 @@ public partial class ConvertStudioViewModel : ObservableObject
         {
             IsPaused = false;
             StatusMessage = "Resuming conversion pipeline...";
-            _pauseTcs.TrySetResult(PauseResult.Proceed());
+            string? patterns = !string.IsNullOrWhiteSpace(StripPatternInput) ? StripPatternInput : null;
+            _pauseTcs.TrySetResult(PauseResult.Proceed(patterns, ApplyStripToAllRemaining));
         }
     }
 
@@ -601,10 +616,10 @@ public partial class ConvertStudioViewModel : ObservableObject
         RemainingSamplesInStaging = _currentPauseContext.RemainingAudioCount;
 
         string dummyNote = EnableDummyFill
-            ? "Replaced with silent NCW dummies on repack."
+            ? "Will be replaced with silent NCW dummies on repack."
             : "Completely excluded from repacked archive.";
 
-        PauseMessage = $"Stripped {deleted} sample(s). ({dummyNote}) {RemainingSamplesInStaging} sample(s) remaining in staging.";
+        PauseMessage = $"Excluded {deleted} sample(s). ({dummyNote}) {RemainingSamplesInStaging} sample(s) remaining for audio conversion.";
         StatusMessage = PauseMessage;
         UpdateStripPatternPreview();
     }

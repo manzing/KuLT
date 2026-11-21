@@ -115,8 +115,14 @@
     <sys:String x:Key="Loc_ConvertStudio_CleanWorkFiles">Nettoyer les fichiers de travail temporaires LC à la fin</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CheckPathLength">Vérifier les longueurs maximales de chemins internes NKX (&lt; 255 car.)</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_DummyFill">Générer automatiquement des dummies NCW pour les fichiers supprimés</sys:String>
-    <sys:String x:Key="Loc_ConvertStudio_PauseAfterNkx">Pause après extraction pour permettre l'élagage manuel des samples</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PauseAfterNkx">Pause avant conversion pour permettre l'élagage manuel des samples</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_MergeMonoliths">Fusionner tous les monolithes en une seule séquence NKX consolidée</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PreStripLabel">Motifs d'exclusion préalable :</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PreStripTooltip">Motifs séparés par des virgules pour exclure des samples avant conversion (ex: *Surround*, *Mic3*). Les samples exclus contournent entièrement le ré-échantillonnage audio.</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_StripPatternLabel">Motif(s) à exclure :</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ExcludeMatches">Exclure les correspondances</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ApplyToAllRemaining">Appliquer ce filtre à tous les conteneurs NKX suivants sans redemander</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ResumeAndRepack">Poursuivre et Rempaqueter</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_SequentialAdvisory">Les tâches sont exécutées strictement en séquentiel pour maximiser les débits NVMe/SSD.</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Lancer la Conversion</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Annuler</sys:String>

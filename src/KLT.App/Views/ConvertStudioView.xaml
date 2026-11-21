@@ -468,6 +468,16 @@
                         </StackPanel>
                     </Grid>
 
+                    <!-- Pre-Strip Pattern Field (Mode 2 / Mode 4) -->
+                    <Grid Margin="0,2,0,10" Visibility="{Binding IsPauseStepVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{DynamicResource Loc_ConvertStudio_PreStripLabel}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" Text="{Binding PreStripPatterns, UpdateSourceTrigger=PropertyChanged}" ToolTip="{DynamicResource Loc_ConvertStudio_PreStripTooltip}"/>
+                    </Grid>
+
                     <Separator Background="{StaticResource BorderBrush}" Margin="0,2,0,10" />
 
                     <!-- Options Checkboxes with Modern Accent Styling (Dummy Fill Checked by Default) -->
@@ -507,19 +517,23 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Strip Sample Pattern(s):" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBlock Grid.Column="0" Text="{DynamicResource Loc_ConvertStudio_StripPatternLabel}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <TextBox Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" Text="{Binding StripPatternInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0"/>
-                            <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Content="Delete Matches" Command="{Binding ApplyPatternStripCommand}"/>
+                            <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_ConvertStudio_ExcludeMatches}" Command="{Binding ApplyPatternStripCommand}"/>
                         </Grid>
                         <TextBlock Text="{Binding StripMatchesPreview}" Foreground="{DynamicResource AccentHoverBrush}" FontSize="11.5" Margin="140,5,0,0"
                                    Visibility="{Binding StripMatchesPreview, Converter={StaticResource NullToVisibilityConverter}}"/>
+
+                        <!-- Apply to all remaining monoliths checkbox -->
+                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding ApplyStripToAllRemaining}" FontSize="11.5" FontWeight="SemiBold"
+                                  Content="{DynamicResource Loc_ConvertStudio_ApplyToAllRemaining}"/>
                     </StackPanel>
 
                     <!-- Resume & Cancel Buttons -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource ToolbarButtonStyle}" Content="Cancel Conversion" Command="{Binding CancelConversionCommand}" Margin="0,0,10,0"/>
                         <Button Style="{StaticResource PrimaryAccentButtonStyle}" Command="{Binding ResumeConversionCommand}" Padding="18,8">
-                            <TextBlock Text="Resume Conversion &amp; Repack" FontWeight="Bold" Foreground="#FFFFFF"/>
+                            <TextBlock Text="{DynamicResource Loc_ConvertStudio_ResumeAndRepack}" FontWeight="Bold" Foreground="#FFFFFF"/>
                         </Button>
                     </StackPanel>
                 </StackPanel>

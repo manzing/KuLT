@@ -49,6 +49,18 @@ public sealed class LibraryConversionOptions
     public string MergeBaseName { get; set; } = "MergedLibrary";
 
     /// <summary>
+    /// Optional comma-separated patterns (e.g. "*Surround*, *Mic3*") used to pre-filter and exclude
+    /// audio samples prior to heavy resampling and dithering. Excluded samples bypass audio DSP entirely.
+    /// </summary>
+    public string? StripPatterns { get; set; }
+
+    /// <summary>
+    /// When true, confirmed or pre-configured strip patterns are automatically applied across all subsequent
+    /// monolith archives in the conversion run, eliminating repetitive pause prompts on multi-monolith libraries.
+    /// </summary>
+    public bool ApplyStripToAllNkx { get; set; } = true;
+
+    /// <summary>
     /// Optional asynchronous handler invoked when the conversion reaches the pause step.
     /// </summary>
     public Func<PauseContext, Task<PauseResult>>? PauseHandler { get; set; }
