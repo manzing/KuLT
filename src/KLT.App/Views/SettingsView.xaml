@@ -28,6 +28,10 @@
                         <Border Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="PREFERENCES" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}"/>
                         </Border>
+                        <Border Background="{StaticResource SurfaceElevatedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                                ToolTip="Release version">
+                            <TextBlock Text="{Binding AppVersionDisplay}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentHoverBrush}"/>
+                        </Border>
                     </StackPanel>
                     <TextBlock Text="{DynamicResource Loc_Settings_Sub}"
                                FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"/>

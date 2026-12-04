@@ -8,6 +8,7 @@ using System.Linq;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using KLT.App.Common;
 using KLT.App.Localization;
 using KLT.App.Themes;
 using KLT.Application.Audio;
@@ -31,6 +32,8 @@ public partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<ReSamplerProfile> ReSamplerProfiles => ReSamplerProfile.AllProfiles;
     public IReadOnlyList<PipelineEngineOption> PipelineEngines => PipelineEngineOption.AllEngines;
+
+    public string AppVersionDisplay => AppInfo.Display;
 
     [ObservableProperty]
     private string _currentAccentName = "Kontakt Orange";
