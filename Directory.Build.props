@@ -1,5 +1,13 @@
 <Project>
 
+  <!-- Single source of truth for the release number: change this one line for a new release.
+       The SDK derives AssemblyVersion (1.0.3.0) and FileVersion from it. -->
+  <PropertyGroup>
+    <Version>1.0.3</Version>
+    <!-- Keep the product version identical between builds: no "+<commit sha>" suffix. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
   <!-- The application build for each configuration sits directly in bin\Debug and bin\Release,
        ready to be copied to dist. Only the app and its dependencies land there. -->
   <PropertyGroup>
