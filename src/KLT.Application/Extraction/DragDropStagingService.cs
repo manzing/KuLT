@@ -1,6 +1,8 @@
 namespace KLT.Application.Extraction;
 
+using System.Diagnostics;
 using System.IO;
+using KLT.Application.Common;
 using NKXTool.Core;
 using NKXTool.Core.Common;
 
@@ -135,6 +137,14 @@ public sealed class DragDropStagingService
                 targetSubPath.Replace('/', Path.DirectorySeparatorChar));
 
             string outFilePath = Path.Combine(sessionDir, stagingSubPath);
+            if (!PathSafety.IsWithin(sessionDir, outFilePath))
+            {
+                // An entry name must never escape the staging session folder: ".." is not a
+                // forbidden Windows character, so ArchivePathCodec keeps it as it is.
+                Trace.WriteLine($"[WARN] Skipped unsafe staging entry: '{entry.RelativePath}'");
+                continue;
+            }
+
             string? outDir = Path.GetDirectoryName(outFilePath);
             if (!string.IsNullOrEmpty(outDir))
             {

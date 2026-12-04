@@ -130,12 +130,12 @@ public static class InspectorService
         if (item.Kind == ItemKind.AudioFile)
         {
             AudioMetadata? audio = null;
-            if (item.IsVirtual && item.ArchiveEntry != null && explorerService.CurrentArchive != null)
+            if (item.IsVirtual && item.ArchiveEntry != null && !string.IsNullOrEmpty(item.ContainerPath))
             {
                 try
                 {
-                    using var stream = explorerService.CurrentArchive.OpenEntryStream(item.ArchiveEntry);
-                    audio = AudioInspector.InspectStream(stream, Path.GetExtension(item.Name));
+                    using var lease = ArchiveEntryLease.Open(item);
+                    audio = AudioInspector.InspectStream(lease.Stream, Path.GetExtension(item.Name));
                 }
                 catch { }
             }
@@ -172,12 +172,12 @@ public static class InspectorService
         if (item.Kind == ItemKind.NkiFile)
         {
             NkiMetadata? nki = null;
-            if (item.IsVirtual && item.ArchiveEntry != null && explorerService.CurrentArchive != null)
+            if (item.IsVirtual && item.ArchiveEntry != null && !string.IsNullOrEmpty(item.ContainerPath))
             {
                 try
                 {
-                    using var stream = explorerService.CurrentArchive.OpenEntryStream(item.ArchiveEntry);
-                    nki = NkiInspector.Inspect(stream, item.Name);
+                    using var lease = ArchiveEntryLease.Open(item);
+                    nki = NkiInspector.Inspect(lease.Stream, item.Name);
                 }
                 catch { }
             }
@@ -265,13 +265,13 @@ public static class InspectorService
         if (item.Kind == ItemKind.ImageFile)
         {
             byte[]? imageBytes = null;
-            if (item.IsVirtual && item.ArchiveEntry != null && explorerService.CurrentArchive != null)
+            if (item.IsVirtual && item.ArchiveEntry != null && !string.IsNullOrEmpty(item.ContainerPath))
             {
                 try
                 {
-                    using var s = explorerService.CurrentArchive.OpenEntryStream(item.ArchiveEntry);
+                    using var lease = ArchiveEntryLease.Open(item);
                     using var ms = new MemoryStream();
-                    s.CopyTo(ms);
+                    lease.Stream.CopyTo(ms);
                     imageBytes = ms.ToArray();
                 }
                 catch { }

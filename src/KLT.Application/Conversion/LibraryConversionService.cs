@@ -14,6 +14,7 @@ using ConNCW.Core.Ncw;
 using ConNCW.Core.Resampler;
 using ConNCW.Core.Signatures;
 using ConNCW.Core.Wav;
+using KLT.Application.Common;
 using KLT.Application.Tasks;
 using NKXTool.Core;
 using NKXTool.Core.Common;
@@ -50,6 +51,14 @@ public sealed class LibraryConversionService
         ".ncw", ".wav"
     };
 
+    /// <summary>
+    /// Largest payload kept in RAM for a conversion. Bigger audio entries are spooled to a temp
+    /// file and streamed through the converter, so a single large sample cannot exhaust memory.
+    /// </summary>
+    private const long MaxBufferedEntryBytes = 32L * 1024 * 1024;
+
+    private static readonly string SpoolDirectory = Path.Combine(Path.GetTempPath(), "KuLT", "ConversionSpool");
+
     public async Task<LibraryConversionResult> ConvertLibraryAsync(
         LibraryConversionOptions options,
         IProgress<TaskProgress>? progress = null,
@@ -76,6 +85,11 @@ public sealed class LibraryConversionService
 
         if (string.Equals(srcDir, dstDir, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Source and Destination directories must be different to prevent corrupting the original library.");
+
+        // A nested destination makes the scan read its own output and can overwrite the library
+        // being converted, whichever side is inside the other.
+        if (PathSafety.IsWithin(srcDir, dstDir) || PathSafety.IsWithin(dstDir, srcDir))
+            throw new InvalidOperationException("Source and Destination directories must not be nested inside each other.");
 
         ExtendedPath.CreateDirectory(dstDir);
 
@@ -115,7 +129,7 @@ public sealed class LibraryConversionService
                 if (prospectiveDst.Length > 245)
                 {
                     string warn = $"Path length warning ({prospectiveDst.Length} chars): {rel}";
-                    result.Warnings.Add(warn);
+                    result.Warnings.Enqueue(warn);
                 }
             }
         }
@@ -371,21 +385,9 @@ public sealed class LibraryConversionService
             {
                 ct.ThrowIfCancellationRequested();
 
-                byte[] entryBytes;
-                lock (archiveLock)
-                {
-                    using var stream = archive.OpenEntryStream(entry);
-                    entryBytes = new byte[entry.Size];
-                    int totalRead = 0;
-                    while (totalRead < entry.Size)
-                    {
-                        int r = stream.Read(entryBytes, totalRead, (int)entry.Size - totalRead);
-                        if (r <= 0) break;
-                        totalRead += r;
-                    }
-                }
-
-                int channels = ProbeChannels(entryBytes, entry.RelativePath);
+                // Channels come from the 24-byte header, so the payload never has to be buffered
+                // just to know how many channels a dummy placeholder needs.
+                int channels = ProbeChannelsFromArchiveEntry(archive, entry, archiveLock);
                 string normalizedRel = StagingRelativePath(entry.RelativePath);
                 initialInventory[normalizedRel] = channels;
 
@@ -399,7 +401,7 @@ public sealed class LibraryConversionService
                 if (options.WorkflowMode == ConversionWorkflowMode.Strip)
                 {
                     // Mode 4: Preserve native audio payload without dither
-                    ExtendedPath.WriteAllBytes(destPath, entryBytes);
+                    ExtractAudioEntryPayload(archive, entry, destPath, archiveLock, preserveBytesOnly: true, options.ReSamplerProfileId);
                     Interlocked.Increment(ref localAudioPreserved);
                 }
                 else
@@ -407,7 +409,7 @@ public sealed class LibraryConversionService
                     // Mode 1, 2, 3: Convert 24-bit to 16-bit dithered NCW
                     try
                     {
-                        ConvertAudioBytesTo16BitNcw(entryBytes, entry.RelativePath, destPath, options.ReSamplerProfileId);
+                        ExtractAudioEntryPayload(archive, entry, destPath, archiveLock, preserveBytesOnly: false, options.ReSamplerProfileId);
                         Interlocked.Increment(ref localAudioConverted);
                     }
                     catch (Exception ex)
@@ -417,7 +419,7 @@ public sealed class LibraryConversionService
                         {
                             DummyAssetProvider.WriteDummyNcw(destPath, channels);
                             Interlocked.Increment(ref localDummies);
-                            result.Warnings.Add($"Corrupt sample '{entry.RelativePath}' replaced with silent dummy NCW: {ex.Message}");
+                            result.Warnings.Enqueue($"Corrupt sample '{entry.RelativePath}' replaced with silent dummy NCW: {ex.Message}");
                         }
                         else
                         {
@@ -604,6 +606,14 @@ public sealed class LibraryConversionService
                         ExtendedPath.CreateDirectory(dir);
                     }
 
+                    // Merging several monoliths into one: two archives can carry the same relative
+                    // path. Keep the first one and report it instead of overwriting silently.
+                    if (ExtendedPath.Exists(destPath))
+                    {
+                        result.Warnings.Enqueue($"Duplicate path '{normalizedRel}' while merging libraries: kept the first occurrence.");
+                        continue;
+                    }
+
                     if (IsAudioEntry(entry.RelativePath))
                     {
                         string fileName = Path.GetFileName(entry.RelativePath);
@@ -623,27 +633,17 @@ public sealed class LibraryConversionService
                             continue;
                         }
 
-                        using var stream = archive.OpenEntryStream(entry);
-                        byte[] bytes = new byte[entry.Size];
-                        int totalRead = 0;
-                        while (totalRead < entry.Size)
-                        {
-                            int r = stream.Read(bytes, totalRead, (int)entry.Size - totalRead);
-                            if (r <= 0) break;
-                            totalRead += r;
-                        }
-
-                        int ch = ProbeChannels(bytes, entry.RelativePath);
+                        int ch = ProbeChannelsFromArchiveEntry(archive, entry, archiveLock);
                         initialInventory[normalizedRel] = ch;
 
                         if (options.WorkflowMode == ConversionWorkflowMode.Strip)
                         {
-                            ExtendedPath.WriteAllBytes(destPath, bytes);
+                            ExtractAudioEntryPayload(archive, entry, destPath, archiveLock, preserveBytesOnly: true, options.ReSamplerProfileId);
                             result.AudioSamplesPreserved++;
                         }
                         else
                         {
-                            ConvertAudioBytesTo16BitNcw(bytes, entry.RelativePath, destPath, options.ReSamplerProfileId);
+                            ExtractAudioEntryPayload(archive, entry, destPath, archiveLock, preserveBytesOnly: false, options.ReSamplerProfileId);
                             result.AudioSamplesConverted++;
                         }
                     }
@@ -691,18 +691,20 @@ public sealed class LibraryConversionService
                     continue;
                 }
 
-                byte[] bytes = File.ReadAllBytes(loose);
-                int channels = ProbeChannels(bytes, loose);
+                int channels = ProbeChannelsFromFile(loose);
                 initialInventory[rel] = channels;
 
                 if (options.WorkflowMode == ConversionWorkflowMode.Strip)
                 {
-                    ExtendedPath.WriteAllBytes(destPath, bytes);
+                    using var source = new FileStream(loose, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using var dest = ExtendedPath.OpenWrite(destPath, 65536);
+                    source.CopyTo(dest);
                     result.AudioSamplesPreserved++;
                 }
                 else
                 {
-                    ConvertAudioBytesTo16BitNcw(bytes, loose, destPath, options.ReSamplerProfileId);
+                    using var input = new FileStream(loose, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    ConvertAudioStreamTo16BitNcw(input, loose, destPath, options.ReSamplerProfileId);
                     result.AudioSamplesConverted++;
                 }
             }
@@ -839,7 +841,7 @@ public sealed class LibraryConversionService
                     {
                         DummyAssetProvider.WriteDummyNcw(targetPath, channels);
                         Interlocked.Increment(ref localLooseDummies);
-                        result.Warnings.Add($"Corrupt loose sample '{rel}' replaced with silent dummy NCW: {ex.Message}");
+                        result.Warnings.Enqueue($"Corrupt loose sample '{rel}' replaced with silent dummy NCW: {ex.Message}");
                     }
                     else
                     {
@@ -867,22 +869,122 @@ public sealed class LibraryConversionService
     }
 
     /// <summary>
+    /// Extracts one audio entry into the staging folder with bounded memory: small payloads keep
+    /// the previous in-RAM path, larger ones are spooled to a temp file and streamed.
+    /// </summary>
+    private static void ExtractAudioEntryPayload(
+        IArchiveReader archive,
+        ArchiveEntry entry,
+        string destPath,
+        object archiveLock,
+        bool preserveBytesOnly,
+        int ditherProfile)
+    {
+        if (entry.Size <= MaxBufferedEntryBytes && entry.Size <= int.MaxValue)
+        {
+            byte[] bytes;
+            lock (archiveLock)
+            {
+                using var stream = archive.OpenEntryStream(entry);
+                bytes = new byte[entry.Size];
+                int totalRead = 0;
+                while (totalRead < entry.Size)
+                {
+                    int r = stream.Read(bytes, totalRead, (int)entry.Size - totalRead);
+                    if (r <= 0) break;
+                    totalRead += r;
+                }
+            }
+
+            if (preserveBytesOnly)
+            {
+                ExtendedPath.WriteAllBytes(destPath, bytes);
+            }
+            else
+            {
+                ConvertAudioBytesTo16BitNcw(bytes, entry.RelativePath, destPath, ditherProfile);
+            }
+
+            return;
+        }
+
+        string spoolPath = Path.Combine(SpoolDirectory, $"{Guid.NewGuid():N}{Path.GetExtension(entry.RelativePath)}");
+        try
+        {
+            ExtendedPath.CreateDirectory(SpoolDirectory);
+            lock (archiveLock)
+            {
+                using var stream = archive.OpenEntryStream(entry);
+                using var outFs = ExtendedPath.OpenWrite(spoolPath, 65536);
+                stream.CopyTo(outFs);
+            }
+
+            if (preserveBytesOnly)
+            {
+                using var spooled = new FileStream(spoolPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using var dest = ExtendedPath.OpenWrite(destPath, 65536);
+                spooled.CopyTo(dest);
+                return;
+            }
+
+            using var input = new FileStream(spoolPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            ConvertAudioStreamTo16BitNcw(input, entry.RelativePath, destPath, ditherProfile);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(spoolPath)) File.Delete(spoolPath);
+            }
+            catch { }
+        }
+    }
+
+    /// <summary>
+    /// Reads a loose audio file header to learn its channel count without loading the sample.
+    /// </summary>
+    private static int ProbeChannelsFromFile(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            byte[] header = new byte[24];
+            if (fs.Read(header, 0, 24) >= 24)
+            {
+                return ProbeChannels(header, path);
+            }
+        }
+        catch { }
+
+        return 2;
+    }
+
+    /// <summary>
     /// Pure in-memory conversion of audio bytes (.ncw or .wav) to 16-bit dithered NCW.
     /// </summary>
     private static void ConvertAudioBytesTo16BitNcw(byte[] inputBytes, string fileName, string destinationNcwPath, int ditherProfile)
     {
-        string ext = Path.GetExtension(fileName).ToLowerInvariant();
         using var ms = new MemoryStream(inputBytes, writable: false);
+        ConvertAudioStreamTo16BitNcw(ms, fileName, destinationNcwPath, ditherProfile);
+    }
+
+    /// <summary>
+    /// Same conversion as <see cref="ConvertAudioBytesTo16BitNcw"/>, from a stream, so a payload
+    /// above the RAM budget can be converted straight from its temp file.
+    /// </summary>
+    private static void ConvertAudioStreamTo16BitNcw(Stream input, string fileName, string destinationNcwPath, int ditherProfile)
+    {
+        string ext = Path.GetExtension(fileName).ToLowerInvariant();
 
         WavFile wav;
         if (ext == ".ncw")
         {
-            var ncw = NcwFile.Open(ms, _signatures.Value, bypassSignature: true);
+            var ncw = NcwFile.Open(input, _signatures.Value, bypassSignature: true);
             wav = WavFile.FromNcw(ncw);
         }
         else
         {
-            wav = WavFile.Open(ms);
+            wav = WavFile.Open(input);
         }
 
         // Resample/dither to 16-bit if source is 24-bit or float

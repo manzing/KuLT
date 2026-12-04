@@ -31,6 +31,9 @@ public sealed class AppSettings
 
 public static class ThemeManager
 {
+    /// <summary>Single %APPDATA% folder used for settings, on read and on write.</summary>
+    private const string AppDataFolderName = "KuLT";
+
     // Attenuated, matte studio colors (less flashy, professional NI studio aesthetic)
     public static readonly Dictionary<string, (Color Accent, Color Hover, Color Subtle)> AccentPalettes = new()
     {
@@ -82,8 +85,26 @@ public static class ThemeManager
             {
                 // 3. Fallback to AppData (e.g. Program Files installation without write rights)
                 IsPortableMode = false;
-                string kultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KuLT");
-                return Path.Combine(kultDir, "settings.json");
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                string settingsPath = Path.Combine(appData, AppDataFolderName, "settings.json");
+
+                // Builds before this one wrote to %APPDATA%\KLT: copy that file once, then use
+                // the single KuLT location for both reads and writes.
+                string legacyPath = Path.Combine(appData, "KLT", "settings.json");
+                if (!File.Exists(settingsPath) && File.Exists(legacyPath))
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
+                        File.Copy(legacyPath, settingsPath);
+                    }
+                    catch
+                    {
+                        return legacyPath;
+                    }
+                }
+
+                return settingsPath;
             }
         }
     }
@@ -123,7 +144,7 @@ public static class ThemeManager
             // Fallback to AppData if writing to application directory failed
             try
             {
-                string appDataFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KLT", "settings.json");
+                string appDataFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppDataFolderName, "settings.json");
                 string? dir = Path.GetDirectoryName(appDataFile);
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
                 var json = JsonSerializer.Serialize(settings, JsonOptions);

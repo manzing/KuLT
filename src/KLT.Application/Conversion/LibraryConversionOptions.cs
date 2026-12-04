@@ -1,6 +1,7 @@
 namespace KLT.Application.Conversion;
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -83,6 +84,7 @@ public sealed class LibraryConversionResult
         ? (1.0 - ((double)DestinationTotalBytes / SourceTotalBytes)) * 100.0
         : 0.0;
 
-    public List<string> Warnings { get; } = new();
-    public List<string> Errors { get; } = new();
+    // Converted in parallel: a plain List<T> would corrupt itself when two workers add at once.
+    public ConcurrentQueue<string> Warnings { get; } = new();
+    public ConcurrentQueue<string> Errors { get; } = new();
 }

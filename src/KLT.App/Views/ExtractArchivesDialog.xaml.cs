@@ -244,6 +244,22 @@ public partial class ExtractArchivesDialog : Window
             _ => CollisionPolicy.Overwrite
         };
 
+        // Overwrite stays the default, as before, but it must never replace files silently.
+        if (collision == CollisionPolicy.Overwrite && DestinationHasEntries(dest))
+        {
+            var answer = MessageBox.Show(
+                this,
+                $"The destination folder already contains files:\n{dest}\n\n" +
+                "Files with the same relative path will be replaced. This cannot be undone.\n\n" +
+                "Continue with overwrite?",
+                "Overwrite existing files?",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+
+            if (answer != MessageBoxResult.Yes) return;
+        }
+
         var audioFormat = CmbAudioFormat.SelectedIndex switch
         {
             1 => AudioExportFormat.Wav24,
@@ -302,6 +318,18 @@ public partial class ExtractArchivesDialog : Window
 
         DialogResult = true;
         Close();
+    }
+
+    private static bool DestinationHasEntries(string directory)
+    {
+        try
+        {
+            return Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any();
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)

@@ -169,8 +169,11 @@ public sealed class AudioConverterService
             }
         }
 
-        // Fallback copy
-        File.Copy(sourcePath, destPath, overwrite: true);
+        // A container is not an audio payload. Copying it here produced a file the size of the whole
+        // archive under a .wav/.flac name, which is never the conversion the user asked for.
+        throw new NotSupportedException(
+            $"Unsupported audio source '{Path.GetFileName(sourcePath)}' ({ext}). " +
+            "Extract or export the samples stored in the container instead of converting it directly.");
     }
 
     /// <summary>

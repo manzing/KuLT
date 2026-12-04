@@ -145,6 +145,8 @@ public static class NkiInspector
             }
             else
             {
+                // Slide one byte at a time: the version string is not guaranteed to start on an
+                // even offset in the header, so fixing the alignment would miss it entirely.
                 FlushVersionMatches(sb, start, hits);
                 sb.Clear();
                 i += 1;

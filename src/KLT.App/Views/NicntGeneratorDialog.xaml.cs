@@ -183,9 +183,16 @@ public partial class NicntGeneratorDialog : Window
 
     private void RandomizeSnpid()
     {
-        string available = SnpidCollisionService.Instance.GenerateAvailableSnpid();
-        TxtSnpid.Text = available;
-        UpdateSnpidStatus();
+        try
+        {
+            string available = SnpidCollisionService.Instance.GenerateAvailableSnpid();
+            TxtSnpid.Text = available;
+            UpdateSnpidStatus();
+        }
+        catch (InvalidOperationException ex)
+        {
+            TxtValidation.Text = ex.Message;
+        }
     }
 
     private void RandomizeSnpid_Click(object sender, RoutedEventArgs e)
@@ -458,7 +465,7 @@ public partial class NicntGeneratorDialog : Window
         sb.AppendLine("    <Visibility target=\"Standalone\">7</Visibility>");
         sb.AppendLine($"    <Company>{EscapeXml(company)}</Company>");
         sb.AppendLine("    <AuthSystem>RAS3</AuthSystem>");
-        sb.AppendLine($"    <SNPID>{snpid}</SNPID>");
+        sb.AppendLine($"    <SNPID>{EscapeXml(snpid)}</SNPID>");
         sb.AppendLine($"    <RegKey>{EscapeXml(regKey)}</RegKey>");
         sb.AppendLine("    <ProductSpecific>");
         sb.AppendLine("      <Visibility type=\"Number\">3</Visibility>");
@@ -484,7 +491,7 @@ public partial class NicntGeneratorDialog : Window
         sb.AppendLine("    <Icon>kontakt</Icon>");
         sb.AppendLine("    <Visibility>1</Visibility>");
         sb.AppendLine("    <AuthSystem>RAS2</AuthSystem>");
-        sb.AppendLine($"    <SNPID>{snpid}</SNPID>");
+        sb.AppendLine($"    <SNPID>{EscapeXml(snpid)}</SNPID>");
         sb.AppendLine("    <ProductSpecific>");
         sb.AppendLine("      <Visibility type=\"Number\">3</Visibility>");
         sb.AppendLine("    </ProductSpecific>");

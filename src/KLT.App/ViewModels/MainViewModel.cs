@@ -379,7 +379,28 @@ public partial class MainViewModel : ObservableObject
             async (prog, ct) =>
             {
                 var service = new AudioConverterService();
-                if (File.Exists(src))
+                if (File.Exists(src) && NavigationLocation.IsArchiveFilePath(src))
+                {
+                    // A container is not an audio file: export its samples, converted, instead of
+                    // copying the whole archive under a .wav/.flac name.
+                    var extractionService = new ExtractionService();
+                    var audioEntries = extractionService.GetAudioEntryPaths(src);
+                    if (audioEntries.Count == 0)
+                    {
+                        throw new InvalidOperationException($"'{Path.GetFileName(src)}' contains no audio sample to export.");
+                    }
+
+                    await extractionService.ExtractArchiveAsync(src, new ArchiveExtractionOptions
+                    {
+                        DestinationFolder = dest,
+                        ExtractEachArchiveToOwnFolder = true,
+                        AudioFormat = format,
+                        DitherProfile = dither,
+                        CollisionPolicy = overwrite ? CollisionPolicy.Overwrite : CollisionPolicy.Skip,
+                        SelectedInternalEntries = new HashSet<string>(audioEntries, StringComparer.OrdinalIgnoreCase)
+                    }, prog, ct);
+                }
+                else if (File.Exists(src))
                 {
                     string targetExt = AudioConverterService.GetTargetExtension(format, Path.GetExtension(src));
                     string targetFile = Path.Combine(dest, Path.ChangeExtension(Path.GetFileName(src), targetExt));

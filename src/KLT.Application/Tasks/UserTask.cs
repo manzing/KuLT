@@ -69,7 +69,12 @@ public sealed partial class UserTask : ObservableObject
         }
         try
         {
-            string logDir = Path.Combine(AppContext.BaseDirectory, "logs");
+            // The install directory can be read-only (Program Files): task logs belong to the
+            // user profile, not next to the executable.
+            string root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrWhiteSpace(root)) root = Path.GetTempPath();
+
+            string logDir = Path.Combine(root, "KuLT", "logs");
             if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
             File.AppendAllText(Path.Combine(logDir, $"klt_task_{DateTime.Now:yyyyMMdd}.log"), entry + Environment.NewLine);
         }

@@ -345,18 +345,33 @@ public partial class NkrUtilityDialog : Window
                 File.Copy(_currentNkrPath, backupPath, overwrite: true);
             }
 
-            // Pack staging directory using NkxArchiveWriter
-            await Task.Run(async () =>
+            // Pack into a temp file next to the target, then swap it in: a failure mid-pack must
+            // not leave a truncated NKR where the library used to be.
+            string tempArchivePath = _currentNkrPath + $".{Guid.NewGuid():N}.tmp";
+            try
             {
-                var packOptions = new NkxArchiveWriter.PackOptions
+                await Task.Run(async () =>
                 {
-                    SourcePathOrFileList = _stagingDirectory,
-                    OutputFilePath = _currentNkrPath,
-                    RootDirectoryName = "Resources",
-                    MaxVolumeSize = long.MaxValue
-                };
-                await NkxArchiveWriter.PackAsync(packOptions);
-            });
+                    var packOptions = new NkxArchiveWriter.PackOptions
+                    {
+                        SourcePathOrFileList = _stagingDirectory,
+                        OutputFilePath = tempArchivePath,
+                        RootDirectoryName = "Resources",
+                        MaxVolumeSize = long.MaxValue
+                    };
+                    await NkxArchiveWriter.PackAsync(packOptions);
+                });
+
+                File.Move(tempArchivePath, _currentNkrPath, overwrite: true);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(tempArchivePath)) File.Delete(tempArchivePath);
+                }
+                catch { }
+            }
 
             TxtStatusBadge.Text = "Saved successfully";
             TxtSelectionStatus.Text = $"NKR container successfully updated: {Path.GetFileName(_currentNkrPath)}";

@@ -142,6 +142,8 @@ public static class AudioInspector
 
                 if (chunkId == "fmt ")
                 {
+                    if (chunkSize < 16) return null;
+
                     formatTag = reader.ReadUInt16();
                     channels = reader.ReadUInt16();
                     sampleRate = reader.ReadUInt32();
@@ -149,9 +151,14 @@ public static class AudioInspector
                     reader.ReadUInt16(); // block align
                     bitsPerSample = reader.ReadUInt16();
 
-                    int remaining = (int)chunkSize - 16;
-                    if (remaining > 0)
-                        reader.BaseStream.Seek(remaining, SeekOrigin.Current);
+                    // Extensible headers carry extra bytes after the 16 standard ones, and RIFF
+                    // chunks are word aligned: an odd size is followed by a single pad byte.
+                    long skip = (long)chunkSize - 16 + (chunkSize % 2);
+                    if (skip > 0)
+                    {
+                        if (reader.BaseStream.Position + skip > reader.BaseStream.Length) return null;
+                        reader.BaseStream.Seek(skip, SeekOrigin.Current);
+                    }
                 }
                 else if (chunkId == "data")
                 {
@@ -160,7 +167,9 @@ public static class AudioInspector
                 }
                 else
                 {
-                    reader.BaseStream.Seek(chunkSize, SeekOrigin.Current);
+                    long skip = chunkSize + (chunkSize % 2);
+                    if (reader.BaseStream.Position + skip > reader.BaseStream.Length) break;
+                    reader.BaseStream.Seek(skip, SeekOrigin.Current);
                 }
             }
 

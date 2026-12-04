@@ -104,11 +104,11 @@ public sealed class AudioPlayerService
 
             await Task.Run(() =>
             {
-                if (item.IsVirtual && item.ArchiveEntry != null && explorerService.CurrentArchive != null)
+                if (item.IsVirtual && item.ArchiveEntry != null && !string.IsNullOrEmpty(item.ContainerPath))
                 {
-                    using var stream = explorerService.CurrentArchive.OpenEntryStream(item.ArchiveEntry);
+                    using var lease = ArchiveEntryLease.Open(item);
                     using var ms = new MemoryStream();
-                    stream.CopyTo(ms);
+                    lease.Stream.CopyTo(ms);
                     ms.Position = 0;
 
                     var ncw = NcwFile.Open(ms, _signatures.Value, bypassSignature: true);
@@ -131,15 +131,15 @@ public sealed class AudioPlayerService
         }
 
         // 3. If it's a virtual file in an archive (e.g. .wav, .flac, .mp3, etc.)
-        if (item.IsVirtual && item.ArchiveEntry != null && explorerService.CurrentArchive != null)
+        if (item.IsVirtual && item.ArchiveEntry != null && !string.IsNullOrEmpty(item.ContainerPath))
         {
             string targetPath = Path.Combine(_cacheDirectory, $"preview_{slot}{ext}");
 
             await Task.Run(() =>
             {
-                using var stream = explorerService.CurrentArchive.OpenEntryStream(item.ArchiveEntry);
+                using var lease = ArchiveEntryLease.Open(item);
                 using var outFs = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None);
-                stream.CopyTo(outFs);
+                lease.Stream.CopyTo(outFs);
             }, ct);
 
             return targetPath;

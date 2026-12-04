@@ -13,6 +13,7 @@ public sealed class TaskQueue : IDisposable
     private readonly Task _workerTask;
 
     private readonly object _lock = new();
+    private bool _disposed;
     public UserTask? ActiveTask { get; private set; }
 
     private readonly List<UserTask> _history = new();
@@ -107,9 +108,21 @@ public sealed class TaskQueue : IDisposable
 
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
+
         _cts.Cancel();
-        _signal.Release();
-        _cts.Dispose();
-        _signal.Dispose();
+        try { _signal.Release(); } catch (ObjectDisposedException) { }
+
+        // Free the primitives only once the worker has observed the cancellation: disposing them
+        // while it was still waiting threw ObjectDisposedException at shutdown. No blocking wait,
+        // the process is exiting anyway.
+        _workerTask.ContinueWith(
+            _ =>
+            {
+                _cts.Dispose();
+                _signal.Dispose();
+            },
+            TaskScheduler.Default);
     }
 }

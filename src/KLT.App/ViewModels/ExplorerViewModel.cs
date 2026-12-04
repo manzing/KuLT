@@ -15,6 +15,7 @@ public partial class ExplorerViewModel : ObservableObject
     private readonly ExplorerService _explorerService;
     private readonly InspectorViewModel _inspectorViewModel;
     private readonly SynchronizationContext? _syncContext;
+    private int _loadGeneration;
 
     public ExplorerService Service => _explorerService;
     public NavigationLocation CurrentLocation => _explorerService.CurrentLocation;
@@ -80,11 +81,11 @@ public partial class ExplorerViewModel : ObservableObject
 
     private async void OnLocationChanged()
     {
-        UpdateNavigationState();
-        await LoadItemsAsync();
-
         try
         {
+            UpdateNavigationState();
+            await LoadItemsAsync();
+
             var diskPath = _explorerService.CurrentLocation.DiskPath;
             if (!string.IsNullOrEmpty(diskPath) && (Directory.Exists(diskPath) || File.Exists(diskPath)))
             {
@@ -96,7 +97,11 @@ public partial class ExplorerViewModel : ObservableObject
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            // Event handlers run on the dispatcher: an escaping exception would take the app down.
+            System.Diagnostics.Trace.WriteLine($"Navigation to '{_explorerService.CurrentLocation.DiskPath}' failed: {ex}");
+        }
     }
 
     public async Task InitializeAsync(string? initialPath = null)
@@ -272,10 +277,16 @@ public partial class ExplorerViewModel : ObservableObject
 
     public async Task LoadItemsAsync()
     {
+        int generation = Interlocked.Increment(ref _loadGeneration);
+
         IsLoading = true;
         try
         {
             var items = await _explorerService.GetCurrentItemsAsync();
+
+            // A newer navigation started while this listing was being read: applying it now would
+            // show the contents of a folder the user already left.
+            if (generation != Volatile.Read(ref _loadGeneration)) return;
 
             ApplyLoadedItems(items);
 
@@ -284,7 +295,7 @@ public partial class ExplorerViewModel : ObservableObject
         }
         finally
         {
-            IsLoading = false;
+            if (generation == Volatile.Read(ref _loadGeneration)) IsLoading = false;
         }
     }
 

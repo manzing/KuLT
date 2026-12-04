@@ -109,14 +109,35 @@ public sealed class ExplorerService : IDisposable
             IsCurrent = false
         });
 
-        // 2. Drive / Directory hierarchy
-        string fullDisk = Path.GetFullPath(loc.DiskPath);
+        // 2. Drive / Directory hierarchy (drive letters and UNC shares: \\server\share\...)
+        string fullDisk;
+        try
+        {
+            fullDisk = Path.GetFullPath(loc.DiskPath);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            result.Add(new BreadcrumbItem
+            {
+                Label = loc.DiskPath,
+                TargetLocation = loc,
+                IsCurrent = true
+            });
+            return result;
+        }
+
+        bool isUncRoot = fullDisk.StartsWith(@"\\", StringComparison.Ordinal);
         string[] diskParts = fullDisk.Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
 
         string accumulatedDisk = string.Empty;
         for (int i = 0; i < diskParts.Length; i++)
         {
-            if (i == 0 && fullDisk.Contains(':'))
+            if (i == 0 && isUncRoot)
+            {
+                // A UNC path has no drive letter: the first segment is the server, the second the share.
+                accumulatedDisk = @"\\" + diskParts[0] + Path.DirectorySeparatorChar;
+            }
+            else if (i == 0 && fullDisk.Contains(':'))
             {
                 accumulatedDisk = diskParts[0] + Path.DirectorySeparatorChar;
             }

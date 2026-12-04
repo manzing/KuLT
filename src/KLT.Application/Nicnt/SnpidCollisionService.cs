@@ -21,6 +21,7 @@ public sealed class SnpidCollisionService
 
     private readonly Dictionary<string, string> _snpids = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _regKeys = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _reservedSnpids = new(StringComparer.OrdinalIgnoreCase);
     private readonly Random _rng = new();
     private readonly object _lock = new();
 
@@ -244,14 +245,25 @@ public sealed class SnpidCollisionService
     {
         lock (_lock)
         {
+            // A code handed out once must not be handed out again in this session: without this
+            // reservation two generated libraries could receive the same SNPID.
+            bool IsFree(string candidate) =>
+                !_snpids.ContainsKey(candidate) && !_reservedSnpids.Contains(candidate);
+
+            string Reserve(string candidate)
+            {
+                _reservedSnpids.Add(candidate);
+                return candidate;
+            }
+
             // 1. Try random hex candidates in U01..UFF first (standard User range)
             for (int attempt = 0; attempt < 500; attempt++)
             {
                 int val = _rng.Next(0x01, 0xFF);
                 string candidate = $"{prefix}{val:X2}";
-                if (!_snpids.ContainsKey(candidate))
+                if (IsFree(candidate))
                 {
-                    return candidate;
+                    return Reserve(candidate);
                 }
             }
 
@@ -262,9 +274,9 @@ public sealed class SnpidCollisionService
                 char c1 = chars[_rng.Next(chars.Length)];
                 char c2 = chars[_rng.Next(chars.Length)];
                 string candidate = $"{prefix}{c1}{c2}";
-                if (!_snpids.ContainsKey(candidate))
+                if (IsFree(candidate))
                 {
-                    return candidate;
+                    return Reserve(candidate);
                 }
             }
 
@@ -275,14 +287,26 @@ public sealed class SnpidCollisionService
                 for (int i = 1; i <= 0xFF; i++)
                 {
                     string candidate = $"{pfx}{i:X2}";
-                    if (!_snpids.ContainsKey(candidate))
+                    if (IsFree(candidate))
                     {
-                        return candidate;
+                        return Reserve(candidate);
                     }
                 }
             }
 
-            return $"{prefix}99";
+            // 4. Last resort: scan the requested prefix itself instead of returning a code that
+            // may already be taken.
+            for (int i = 0; i <= 0xFF; i++)
+            {
+                string candidate = $"{prefix}{i:X2}";
+                if (IsFree(candidate))
+                {
+                    return Reserve(candidate);
+                }
+            }
+
+            throw new InvalidOperationException(
+                $"No free SNPID left for prefix '{prefix}'. Choose another prefix or remove an unused library.");
         }
     }
 }

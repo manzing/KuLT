@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using KLT.Application.Common;
 
 public sealed class FileLauncherService
 {
@@ -39,18 +40,24 @@ public sealed class FileLauncherService
         }
 
         // 2. If item is virtual inside an archive container
-        if (item.IsVirtual && item.ArchiveEntry != null && explorerService.CurrentArchive != null)
+        if (item.IsVirtual && item.ArchiveEntry != null && !string.IsNullOrEmpty(item.ContainerPath))
         {
-            string containerName = Path.GetFileName(item.ContainerPath ?? "Archive");
+            string containerName = Path.GetFileName(item.ContainerPath);
             string subDir = Path.GetDirectoryName(item.VirtualPath.Replace('/', Path.DirectorySeparatorChar)) ?? "";
             string targetDir = Path.Combine(PreviewRoot, containerName, subDir);
+
+            string targetFile = Path.Combine(targetDir, item.Name);
+            if (!PathSafety.IsWithin(PreviewRoot, targetFile))
+            {
+                // An entry name must never write outside the preview cache.
+                targetDir = Path.Combine(PreviewRoot, containerName);
+                targetFile = Path.Combine(targetDir, Path.GetFileName(item.Name));
+            }
 
             if (!Directory.Exists(targetDir))
             {
                 Directory.CreateDirectory(targetDir);
             }
-
-            string targetFile = Path.Combine(targetDir, item.Name);
 
             // Re-use cached extracted file if size matches
             if (File.Exists(targetFile) && item.Size.HasValue && new FileInfo(targetFile).Length == item.Size.Value)
@@ -60,9 +67,9 @@ public sealed class FileLauncherService
 
             await Task.Run(() =>
             {
-                using var entryStream = explorerService.CurrentArchive.OpenEntryStream(item.ArchiveEntry);
+                using var lease = ArchiveEntryLease.Open(item);
                 using var outFs = new FileStream(targetFile, FileMode.Create, FileAccess.Write, FileShare.Read);
-                entryStream.CopyTo(outFs);
+                lease.Stream.CopyTo(outFs);
             }, ct);
 
             return targetFile;
