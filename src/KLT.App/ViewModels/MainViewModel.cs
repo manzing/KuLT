@@ -387,7 +387,11 @@ public partial class MainViewModel : ObservableObject
                     var audioEntries = extractionService.GetAudioEntryPaths(src);
                     if (audioEntries.Count == 0)
                     {
-                        throw new InvalidOperationException($"'{Path.GetFileName(src)}' contains no audio sample to export.");
+                        string message = $"'{Path.GetFileName(src)}' contains no audio sample to export.";
+                        prog.Report(new TaskProgress { Message = message });
+
+                        throw new InvalidOperationException(
+                            $"{message} Pick an audio file, or an archive that holds samples.");
                     }
 
                     await extractionService.ExtractArchiveAsync(src, new ArchiveExtractionOptions

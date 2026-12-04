@@ -17,7 +17,8 @@ public sealed class ExtractionService
     /// </summary>
     private const long MaxBufferedEntryBytes = 32L * 1024 * 1024;
 
-    private static readonly string SpoolDirectory = Path.Combine(Path.GetTempPath(), "KuLT", "ExtractSpool");
+    /// <summary>Where entries too large to buffer are spooled during conversion. Purged by the app.</summary>
+    public static string SpoolDirectory { get; } = Path.Combine(Path.GetTempPath(), "KuLT", "ExtractSpool");
 
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {

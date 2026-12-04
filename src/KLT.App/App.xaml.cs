@@ -47,6 +47,10 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // Let a running task observe the cancellation before the queue worker is shut down.
+        try { KLT.Application.Tasks.TaskQueue.Default.CancelActiveTask(); } catch { }
+        try { KLT.Application.Tasks.TaskQueue.Default.Dispose(); } catch { }
+
         CleanAllTemporaryData();
         base.OnExit(e);
     }
@@ -56,6 +60,12 @@ public partial class App : System.Windows.Application
         try
         {
             KLT.Application.Extraction.DragDropStagingService.CleanStaging();
+        }
+        catch { }
+
+        try
+        {
+            PurgeExpiredExtractionSpool();
         }
         catch { }
 
@@ -72,15 +82,61 @@ public partial class App : System.Windows.Application
         catch { }
     }
 
+    /// <summary>
+    /// Deletes spool files an interrupted extraction left behind. A file younger than a day may
+    /// still belong to another instance, so it is only removed on a later start.
+    /// </summary>
+    private static void PurgeExpiredExtractionSpool()
+    {
+        string spoolDirectory = KLT.Application.Extraction.ExtractionService.SpoolDirectory;
+        if (!Directory.Exists(spoolDirectory)) return;
+
+        DateTime cutoff = DateTime.UtcNow.AddHours(-24);
+        foreach (string file in Directory.EnumerateFiles(spoolDirectory))
+        {
+            try
+            {
+                if (File.GetLastWriteTimeUtc(file) < cutoff)
+                {
+                    File.Delete(file);
+                }
+            }
+            catch
+            {
+                // Still held by another instance: leave it for the next run.
+            }
+        }
+    }
+
     private static void LogCrash(string source, Exception? ex)
+    {
+        string msg = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{source}] {ex?.ToString()}{Environment.NewLine}";
+
+        // Portable builds keep their logs next to settings.json; an install under Program Files
+        // is read-only, so the log falls back to the user profile.
+        string portableLog = Path.Combine(AppContext.BaseDirectory, "logs", "crash.log");
+        if (!TryAppendLog(portableLog, msg))
+        {
+            TryAppendLog(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "KuLT", "logs", "crash.log"), msg);
+        }
+
+        Console.WriteLine(msg);
+    }
+
+    private static bool TryAppendLog(string path, string text)
     {
         try
         {
-            string logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "crash.log");
-            string msg = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{source}] {ex?.ToString()}{Environment.NewLine}";
-            File.AppendAllText(logPath, msg);
-            Console.WriteLine(msg);
+            string? directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            File.AppendAllText(path, text);
+            return true;
         }
-        catch { }
+        catch
+        {
+            return false;
+        }
     }
 }
