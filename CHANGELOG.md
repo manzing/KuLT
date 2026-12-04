@@ -6,6 +6,8 @@ All notable changes to KuLT are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Fixed
 
 - German, Spanish and Italian interfaces now translate the Convert Studio strip-pattern labels
@@ -23,6 +25,9 @@ All notable changes to KuLT are documented here. The format is based on
   interrupted.
 - A test locks the five language dictionaries to the same set of keys, so a missing translation
   cannot reach a release again.
+- The three navigation groups — Quick Access, Recent folders and This PC — follow the interface
+  language and are retitled as soon as the language changes, instead of staying in English until
+  the next start.
 - A "Recent folders" group in the navigation tree remembers the last 12 folders that were
   browsed (only while "Remember last folders" is on) and drops the ones that no longer exist.
 - The browser filter can now include every subfolder: "Include subfolders" walks the tree with a
