@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using KLT.App.Localization;
 using KLT.App.Themes;
 using KLT.App.Views;
 using KLT.Application.Audio;
@@ -45,6 +46,7 @@ public partial class MainViewModel : ObservableObject
 
     private NavigationNode _quickAccessNode = null!;
     private NavigationNode _recentNode = null!;
+    private NavigationNode _thisPcNode = null!;
 
     public ObservableCollection<NavigationNode> NavigationNodes { get; } = new();
 
@@ -86,6 +88,11 @@ public partial class MainViewModel : ObservableObject
         CurrentViewModel = ResolveViewModel(CurrentMode);
 
         InitializeNavigationTree();
+
+        // The three group titles come from the resource dictionaries. Retitle them in place when
+        // the language changes: rebuilding the tree would drop what the user had expanded, and
+        // would probe the disk again for the recent folders.
+        LocalizationManager.Instance.PropertyChanged += (_, _) => UpdateNavigationTitles();
     }
 
     private object ResolveViewModel(AppMode mode) => mode switch
@@ -859,7 +866,7 @@ public partial class MainViewModel : ObservableObject
         NavigationNodes.Clear();
 
         // 1. Quick Access Group
-        _quickAccessNode = new NavigationNode("Quick Access", new NavigationLocation(), "IconQuickAccess")
+        _quickAccessNode = new NavigationNode(NavigationTitles.QuickAccess, new NavigationLocation(), "IconQuickAccess")
         {
             IsExpanded = true,
             IsQuickAccessGroup = true
@@ -887,7 +894,7 @@ public partial class MainViewModel : ObservableObject
         NavigationNodes.Add(_quickAccessNode);
 
         // 2. Recent folders (maintained while RememberLastFolders is on)
-        _recentNode = new NavigationNode("Recent folders", new NavigationLocation(), "IconQuickAccess")
+        _recentNode = new NavigationNode(NavigationTitles.RecentFolders, new NavigationLocation(), "IconQuickAccess")
         {
             IsExpanded = true,
             IsRecentGroup = true
@@ -897,7 +904,7 @@ public partial class MainViewModel : ObservableObject
         RefreshRecentFoldersNode(settings.RecentFolders, prune: true);
 
         // 3. This PC & Drives
-        var thisPc = new NavigationNode("This PC", new NavigationLocation(), "IconPc")
+        _thisPcNode = new NavigationNode(NavigationTitles.ThisPc, new NavigationLocation(), "IconPc")
         {
             IsExpanded = true
         };
@@ -909,7 +916,7 @@ public partial class MainViewModel : ObservableObject
                 ? $"{drive.Name.TrimEnd('\\')}"
                 : $"{drive.VolumeLabel} ({drive.Name.TrimEnd('\\')})";
 
-            thisPc.Children.Add(new NavigationNode(
+            _thisPcNode.Children.Add(new NavigationNode(
                 label,
                 new NavigationLocation { DiskPath = drive.RootDirectory.FullName },
                 "IconDrive",
@@ -917,10 +924,26 @@ public partial class MainViewModel : ObservableObject
             ));
         }
 
-                    NavigationNodes.Add(thisPc);
+        NavigationNodes.Add(_thisPcNode);
     }
 
     private void OnRecentFoldersChanged(IReadOnlyList<string> folders) => RefreshRecentFoldersNode(folders);
+
+    /// <summary>Re-reads the three group titles after a language change, in place.</summary>
+    private void UpdateNavigationTitles()
+    {
+        if (_quickAccessNode != null) _quickAccessNode.Title = NavigationTitles.QuickAccess;
+        if (_recentNode != null) _recentNode.Title = NavigationTitles.RecentFolders;
+        if (_thisPcNode != null) _thisPcNode.Title = NavigationTitles.ThisPc;
+    }
+
+    /// <summary>Localized titles of the navigation tree groups, with an English fallback.</summary>
+    private static class NavigationTitles
+    {
+        public static string QuickAccess => LocalizationManager.GetString("Loc_Nav_QuickAccess", "Quick Access");
+        public static string RecentFolders => LocalizationManager.GetString("Loc_Nav_RecentFolders", "Recent folders");
+        public static string ThisPc => LocalizationManager.GetString("Loc_Nav_ThisPc", "This PC");
+    }
 
     /// <summary>
     /// Rebuilds the children of the "Recent folders" node in place. Only the load and import

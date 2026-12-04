@@ -8,7 +8,13 @@ using KLT.Application.Explorer;
 
 public partial class NavigationNode : ObservableObject
 {
-    public string Title { get; set; } = string.Empty;
+    /// <summary>
+    /// Observable so a language change can retitle the group nodes in place, without rebuilding
+    /// the tree and losing what the user had expanded.
+    /// </summary>
+    [ObservableProperty]
+    private string _title = string.Empty;
+
     public NavigationLocation Location { get; init; } = new();
     public string IconKey { get; set; } = "IconFolder";
 

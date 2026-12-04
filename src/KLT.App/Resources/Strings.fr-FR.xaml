@@ -10,6 +10,11 @@
     <sys:String x:Key="Loc_Nav_Tools">Boîte à Outils</sys:String>
     <sys:String x:Key="Loc_Nav_Settings">Paramètres</sys:String>
 
+    <!-- Navigation tree groups -->
+    <sys:String x:Key="Loc_Nav_QuickAccess">Accès rapide</sys:String>
+    <sys:String x:Key="Loc_Nav_RecentFolders">Dossiers récents</sys:String>
+    <sys:String x:Key="Loc_Nav_ThisPc">Ce PC</sys:String>
+
     <!-- Common Modal / Action Strings -->
     <sys:String x:Key="Loc_Common_BrowseFile">Parcourir Fichier…</sys:String>
     <sys:String x:Key="Loc_Common_BrowseFolder">Parcourir Dossier…</sys:String>
