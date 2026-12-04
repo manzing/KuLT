@@ -21,6 +21,11 @@ public sealed class ExplorerItem
     public string FormattedSize => Size.HasValue ? FormatBytes(Size.Value) : string.Empty;
     public string FormattedPackedSize => PackedSize.HasValue ? FormatBytes(PackedSize.Value) : string.Empty;
 
+    // The grid shows formatted strings ("1,2 Mo"), which sort alphabetically. These numeric keys
+    // keep the "Size" and "Packed" columns in real byte order, with unknown sizes first.
+    public long SizeSortKey => Size ?? -1;
+    public long PackedSizeSortKey => PackedSize ?? -1;
+
     public string TypeDescription => Kind switch
     {
         ItemKind.Drive => "Drive",

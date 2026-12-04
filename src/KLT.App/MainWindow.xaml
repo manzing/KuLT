@@ -10,11 +10,27 @@
         MinWidth="1050" MinHeight="620"
         Icon="Resources/app.ico"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BackgroundBrush}">
+        Background="{StaticResource BackgroundBrush}"
+        PreviewKeyDown="MainWindow_PreviewKeyDown">
 
     <Window.DataContext>
         <vm:MainViewModel />
     </Window.DataContext>
+
+    <!-- Ctrl+1..5 switch workspace, Ctrl+E opens the archive extraction dialog. -->
+    <Window.InputBindings>
+        <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Browser" />
+        <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Convert" />
+        <KeyBinding Key="D3" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Batch" />
+        <KeyBinding Key="D4" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Tools" />
+        <KeyBinding Key="D5" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Settings" />
+        <KeyBinding Key="NumPad1" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Browser" />
+        <KeyBinding Key="NumPad2" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Convert" />
+        <KeyBinding Key="NumPad3" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Batch" />
+        <KeyBinding Key="NumPad4" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Tools" />
+        <KeyBinding Key="NumPad5" Modifiers="Control" Command="{Binding SwitchModeCommand}" CommandParameter="Settings" />
+        <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExtractArchivesCommand}" />
+    </Window.InputBindings>
 
     <Grid>
         <Grid.ColumnDefinitions>

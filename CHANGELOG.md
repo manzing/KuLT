@@ -12,9 +12,15 @@ All notable changes to KuLT are documented here. The format is based on
   instead of showing the English text.
 - The settings footer shows the actual release version and the real OS build and architecture,
   instead of a hard-coded "v1.0.0-dev • Windows x64".
+- The Size and Packed columns sort by byte count: 900 Ko no longer lands after 1,2 Mo because
+  the previously sorted text is formatted for the interface language.
 
 ### Added
 
+- The keyboard shortcuts the tooltips already announced now work: Alt+Left/Right/Up,
+  F5, Ctrl+I and Ctrl+F in the browser, Ctrl+1..5 for the workspaces and Ctrl+E for extraction.
+  They stay inactive while the caret is in a text field so a path or a pattern is never
+  interrupted.
 - A test locks the five language dictionaries to the same set of keys, so a missing translation
   cannot reach a release again.
 

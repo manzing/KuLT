@@ -79,6 +79,15 @@ public partial class BrowserView : UserControl
             _typeAhead.Reset();
         }
 
+        // Ctrl+F jumps to the filter box from anywhere in the browser, including the grid.
+        if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Space && ViewModel != null)
         {
             // If focused on an editable text element, allow normal space typing

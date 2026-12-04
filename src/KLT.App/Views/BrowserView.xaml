@@ -10,6 +10,16 @@
              PreviewKeyDown="BrowserView_PreviewKeyDown"
              PreviewTextInput="BrowserView_PreviewTextInput">
 
+    <!-- Keyboard shortcuts announced by the toolbar tooltips (Alt+Left/Right/Up, F5, Ctrl+I).
+         Ctrl+F is handled in code-behind because it moves the focus instead of running a command. -->
+    <UserControl.InputBindings>
+        <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding Explorer.GoBackCommand}" />
+        <KeyBinding Key="Right" Modifiers="Alt" Command="{Binding Explorer.GoForwardCommand}" />
+        <KeyBinding Key="Up" Modifiers="Alt" Command="{Binding Explorer.GoUpCommand}" />
+        <KeyBinding Key="F5" Command="{Binding Explorer.RefreshCommand}" />
+        <KeyBinding Key="I" Modifiers="Control" Command="{Binding ToggleInspectorCommand}" />
+    </UserControl.InputBindings>
+
     <Grid Background="{StaticResource BackgroundBrush}">
         <Grid.RowDefinitions>
             <!-- 0: Action Toolbar (Contextual / Global) -->
@@ -174,7 +184,8 @@
 
                 <!-- Search / Filter Input -->
                 <Grid Grid.Column="2">
-                    <TextBox Style="{StaticResource ModernSearchTextBoxStyle}"
+                    <TextBox x:Name="SearchBox"
+                             Style="{StaticResource ModernSearchTextBoxStyle}"
                              Text="{Binding Explorer.SearchFilter, UpdateSourceTrigger=PropertyChanged}"
                              Padding="28,5,24,5" />
                     <Path Data="{StaticResource GeomSearch}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.6" Stretch="Uniform" Width="12" Height="12" HorizontalAlignment="Left" Margin="9,0,0,0" IsHitTestVisible="False"/>
@@ -303,13 +314,13 @@
                             </DataGridTemplateColumn>
 
                             <!-- Column 2: Format / Type -->
-                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Type}" Binding="{Binding TypeDescription}" Width="1.5*" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Type}" Binding="{Binding TypeDescription}" SortMemberPath="TypeDescription" Width="1.5*" Foreground="{StaticResource TextSecondaryBrush}" />
 
                             <!-- Column 3: Audio Specs -->
-                            <DataGridTextColumn Header="{DynamicResource Loc_Col_AudioSpecs}" Binding="{Binding AudioSummary}" Width="1.5*" Foreground="{DynamicResource AccentHoverBrush}" />
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_AudioSpecs}" Binding="{Binding AudioSummary}" SortMemberPath="AudioSummary" Width="1.5*" Foreground="{DynamicResource AccentHoverBrush}" />
 
                             <!-- Column 4: Size -->
-                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Size}" Binding="{Binding FormattedSize}" Width="90">
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Size}" Binding="{Binding FormattedSize}" SortMemberPath="SizeSortKey" Width="90">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -319,7 +330,7 @@
                             </DataGridTextColumn>
 
                             <!-- Column 5: Packed Size -->
-                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Packed}" Binding="{Binding FormattedPackedSize}" Width="90">
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Packed}" Binding="{Binding FormattedPackedSize}" SortMemberPath="PackedSizeSortKey" Width="90">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -329,7 +340,7 @@
                             </DataGridTextColumn>
 
                             <!-- Column 6: Date Modified -->
-                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Modified}" Binding="{Binding DateModified, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" Width="130" Foreground="{StaticResource TextMutedBrush}" />
+                            <DataGridTextColumn Header="{DynamicResource Loc_Col_Modified}" Binding="{Binding DateModified, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" SortMemberPath="DateModified" Width="130" Foreground="{StaticResource TextMutedBrush}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
