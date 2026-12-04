@@ -262,7 +262,7 @@ public partial class BrowserView : UserControl
 
     private void NavigationTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
-        if (ViewModel != null && e.NewValue is NavigationNode node)
+        if (ViewModel != null && e.NewValue is NavigationNode node && !node.IsRecentGroup)
         {
             ViewModel.Explorer.Navigate(node.Location);
         }
@@ -274,6 +274,16 @@ public partial class BrowserView : UserControl
         {
             ViewModel.Explorer.Navigate(loc);
         }
+    }
+
+    private void RecursiveSearchToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        // A DataGridColumn lives outside the visual tree, so its Visibility is set here rather
+        // than through a binding: the "Location" column only makes sense for search results.
+        if (LocationColumn is null) return;
+
+        bool enabled = sender is CheckBox box && box.IsChecked == true;
+        LocationColumn.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ClearSearch_Click(object sender, RoutedEventArgs e)

@@ -11,10 +11,14 @@ using KLT.App.ViewModels;
 
 public sealed class AppSettings
 {
+    /// <summary>Format of the settings file; bumped only when an older file needs converting.</summary>
+    public int SettingsSchemaVersion { get; set; } = AppSettingsJson.CurrentSchemaVersion;
+
     public string AccentColorName { get; set; } = "Kontakt Orange";
     public AppMode StartupMode { get; set; } = AppMode.Browser;
     public string Language { get; set; } = "en-US";
     public List<string>? QuickAccessPaths { get; set; } = null;
+    public List<string>? RecentFolders { get; set; } = null;
 
     // Default & remembered directories
     public string DefaultSourceFolder { get; set; } = string.Empty;
@@ -44,7 +48,7 @@ public static class ThemeManager
         { "Crimson Red", (Color.FromRgb(0xAF, 0x35, 0x35), Color.FromRgb(0xC3, 0x42, 0x42), Color.FromRgb(0x26, 0x12, 0x12)) }
     };
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter() }

@@ -1,0 +1,90 @@
+namespace KLT.Application.Explorer;
+
+/// <summary>
+/// List rules for the "Recent folders" navigation node. Kept free of WPF and of the settings
+/// file so the behaviour (case-insensitive de-duplication, capacity, vanished folders) is
+/// covered by unit tests instead of by clicking through the tree.
+/// </summary>
+public static class RecentFolders
+{
+    public const int DefaultCapacity = 12;
+
+    /// <summary>
+    /// Pushes <paramref name="path"/> to the front of the list. Archives and folders that do not
+    /// exist on disk are ignored, and the result never exceeds <paramref name="capacity"/> entries.
+    /// </summary>
+    public static List<string> Add(IReadOnlyList<string>? current, string? path, int capacity = DefaultCapacity)
+    {
+        var result = Prune(current, capacity);
+        if (capacity <= 0) return result;
+
+        string? normalized = Normalize(path);
+        if (normalized == null) return result;
+
+        result.RemoveAll(existing => string.Equals(existing, normalized, StringComparison.OrdinalIgnoreCase));
+        result.Insert(0, normalized);
+
+        if (result.Count > capacity)
+        {
+            result.RemoveRange(capacity, result.Count - capacity);
+        }
+
+        return result;
+    }
+
+    /// <summary>Drops entries that are gone from disk, duplicates and anything past the capacity.</summary>
+    public static List<string> Prune(IReadOnlyList<string>? current, int capacity = DefaultCapacity)
+    {
+        var result = new List<string>();
+        if (current == null || capacity <= 0) return result;
+
+        foreach (string candidate in current)
+        {
+            string? normalized = Normalize(candidate);
+            if (normalized == null) continue;
+
+            if (result.Any(existing => string.Equals(existing, normalized, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            result.Add(normalized);
+            if (result.Count >= capacity) break;
+        }
+
+        return result;
+    }
+
+    /// <summary>Order-sensitive comparison, so a saved list is only rewritten when it really changed.</summary>
+    public static bool SameAs(IReadOnlyList<string>? left, IReadOnlyList<string>? right)
+    {
+        if (ReferenceEquals(left, right)) return true;
+        if (left == null || right == null) return false;
+        if (left.Count != right.Count) return false;
+
+        for (int i = 0; i < left.Count; i++)
+        {
+            if (!string.Equals(left[i], right[i], StringComparison.OrdinalIgnoreCase)) return false;
+        }
+
+        return true;
+    }
+
+    private static string? Normalize(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+
+        string trimmed = path.Trim();
+        if (NavigationLocation.IsArchiveFilePath(trimmed)) return null;
+
+        try
+        {
+            string full = Path.GetFullPath(trimmed);
+            return Directory.Exists(full) ? full : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}

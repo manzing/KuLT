@@ -127,6 +127,30 @@
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Start Conversion</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Cancel</sys:String>
 
+    <!-- Recursive search -->
+    <sys:String x:Key="Loc_Browser_SearchSubfolders">Include subfolders</sys:String>
+    <sys:String x:Key="Loc_Browser_SearchSubfoldersHelp">Search the current folder and everything below it.</sys:String>
+    <sys:String x:Key="Loc_Browser_Searching">Searching…</sys:String>
+    <sys:String x:Key="Loc_Browser_SearchTruncated">Result limit</sys:String>
+    <sys:String x:Key="Loc_Browser_SearchTruncatedHelp">Only the first 5000 matches are listed — refine the search to see the rest.</sys:String>
+    <sys:String x:Key="Loc_Col_Location">Location</sys:String>
+    <sys:String x:Key="Loc_Settings_ExportSettings">Export settings…</sys:String>
+    <sys:String x:Key="Loc_Settings_ImportSettings">Import settings…</sys:String>
+
+    <!-- About & diagnostics -->
+    <sys:String x:Key="Loc_About_Title">ABOUT &amp; DIAGNOSTICS</sys:String>
+    <sys:String x:Key="Loc_About_Version">Version</sys:String>
+    <sys:String x:Key="Loc_About_Runtime">Runtime</sys:String>
+    <sys:String x:Key="Loc_About_System">System</sys:String>
+    <sys:String x:Key="Loc_About_Storage">Settings storage</sys:String>
+    <sys:String x:Key="Loc_About_SettingsFile">Settings file</sys:String>
+    <sys:String x:Key="Loc_About_LogFile">Crash log</sys:String>
+    <sys:String x:Key="Loc_About_KeyDatabase">Key database</sys:String>
+    <sys:String x:Key="Loc_About_Engines">Embedded engines</sys:String>
+    <sys:String x:Key="Loc_About_OpenSettingsFolder">Open settings folder</sys:String>
+    <sys:String x:Key="Loc_About_OpenLogsFolder">Open log folder</sys:String>
+    <sys:String x:Key="Loc_About_Source">NKXTool project</sys:String>
+
     <!-- Batch Studio -->
     <sys:String x:Key="Loc_Batch_Title">BATCH CONVERSION QUEUE</sys:String>
     <sys:String x:Key="Loc_Batch_Badge">SEQUENTIAL AUTOMATION</sys:String>

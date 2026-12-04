@@ -26,6 +26,22 @@ public sealed class ExplorerItem
     public long SizeSortKey => Size ?? -1;
     public long PackedSizeSortKey => PackedSize ?? -1;
 
+    /// <summary>Folder shown in the "Location" column of recursive search results.</summary>
+    public string LocationDescription
+    {
+        get
+        {
+            try
+            {
+                return Path.GetDirectoryName(FullPath) ?? FullPath;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+    }
+
     public string TypeDescription => Kind switch
     {
         ItemKind.Drive => "Drive",

@@ -23,6 +23,17 @@ All notable changes to KuLT are documented here. The format is based on
   interrupted.
 - A test locks the five language dictionaries to the same set of keys, so a missing translation
   cannot reach a release again.
+- A "Recent folders" group in the navigation tree remembers the last 12 folders that were
+  browsed (only while "Remember last folders" is on) and drops the ones that no longer exist.
+- The browser filter can now include every subfolder: "Include subfolders" walks the tree with a
+  5000-result ceiling and a visible limit indicator, shows a "Location" column, and never looks
+  inside archives. It starts a search after two characters and drops it when you navigate away.
+- Settings can be exported to and imported from a JSON file. An import applies the accent, the
+  language and the folders immediately, keeps a `.bak` copy of the previous file, and refuses an
+  invalid file or one written by a newer release.
+- An "About & diagnostics" card in Settings lists the version, the .NET runtime, the OS and
+  architecture, the storage mode, the real paths of `settings.json`, `logs\crash.log` and
+  `nklibs.db`, the embedded engines, and buttons that open the settings and log folders.
 
 ### Notes
 

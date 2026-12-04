@@ -44,6 +44,7 @@ public partial class MainViewModel : ObservableObject
     private NavigationNode? _selectedNavNode;
 
     private NavigationNode _quickAccessNode = null!;
+    private NavigationNode _recentNode = null!;
 
     public ObservableCollection<NavigationNode> NavigationNodes { get; } = new();
 
@@ -53,6 +54,7 @@ public partial class MainViewModel : ObservableObject
         AudioPlayer = new AudioPlayerViewModel();
         Inspector = new InspectorViewModel(explorerService, AudioPlayer);
         Explorer = new ExplorerViewModel(explorerService, Inspector, AudioPlayer);
+        Explorer.RecentFoldersChanged += OnRecentFoldersChanged;
 
         ConvertStudio = new ConvertStudioViewModel();
         BatchStudio = new BatchViewModel();
@@ -74,6 +76,11 @@ public partial class MainViewModel : ObservableObject
         SettingsVm.OnSettingsUpdated = (updated) =>
         {
             ConvertStudio.ApplySettings(updated);
+        };
+        SettingsVm.OnSettingsImported = () =>
+        {
+            // Quick Access and Recent folders come from the settings file: rebuild them.
+            InitializeNavigationTree();
         };
         CurrentMode = settings.StartupMode;
         CurrentViewModel = ResolveViewModel(CurrentMode);
@@ -879,7 +886,17 @@ public partial class MainViewModel : ObservableObject
 
         NavigationNodes.Add(_quickAccessNode);
 
-        // 2. This PC & Drives
+        // 2. Recent folders (maintained while RememberLastFolders is on)
+        _recentNode = new NavigationNode("Recent folders", new NavigationLocation(), "IconQuickAccess")
+        {
+            IsExpanded = true,
+            IsRecentGroup = true
+        };
+
+        NavigationNodes.Add(_recentNode);
+        RefreshRecentFoldersNode(settings.RecentFolders);
+
+        // 3. This PC & Drives
         var thisPc = new NavigationNode("This PC", new NavigationLocation(), "IconPc")
         {
             IsExpanded = true
@@ -900,6 +917,34 @@ public partial class MainViewModel : ObservableObject
             ));
         }
 
-        NavigationNodes.Add(thisPc);
+                    NavigationNodes.Add(thisPc);
+    }
+
+    private void OnRecentFoldersChanged(IReadOnlyList<string> folders) => RefreshRecentFoldersNode(folders);
+
+    /// <summary>
+    /// Rebuilds the children of the "Recent folders" node in place. Called on every navigation
+    /// that changes the list, and after settings are imported.
+    /// </summary>
+    private void RefreshRecentFoldersNode(IReadOnlyList<string>? folders)
+    {
+        if (_recentNode == null) return;
+
+        folders ??= ThemeManager.LoadSettings().RecentFolders;
+        var pruned = RecentFolders.Prune(folders);
+
+        _recentNode.Children.Clear();
+
+        foreach (string folder in pruned)
+        {
+            string title = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (string.IsNullOrEmpty(title)) title = folder;
+
+            _recentNode.Children.Add(new NavigationNode(
+                title,
+                new NavigationLocation { DiskPath = folder, VirtualSubPath = string.Empty },
+                "IconFolder",
+                isExpandable: true));
+        }
     }
 }

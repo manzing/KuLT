@@ -38,6 +38,16 @@ public partial class ExplorerViewModel : ObservableObject
     [ObservableProperty]
     private string _searchFilter = string.Empty;
 
+    /// <summary>Opt-in: the filter also walks every subfolder of the current directory.</summary>
+    [ObservableProperty]
+    private bool _isRecursiveSearch;
+
+    [ObservableProperty]
+    private bool _isSearching;
+
+    [ObservableProperty]
+    private bool _isSearchTruncated;
+
     [ObservableProperty]
     private ExplorerItem? _selectedItem;
 
@@ -47,9 +57,20 @@ public partial class ExplorerViewModel : ObservableObject
     public ObservableCollection<BreadcrumbItem> Breadcrumbs { get; } = new();
     public ObservableCollection<ExplorerItem> Items { get; } = new();
     public ObservableCollection<ExplorerItem> SelectedItems { get; } = new();
+    public ObservableCollection<ExplorerItem> SearchResults { get; } = new();
+
+    private bool _showingSearchResults;
+    private CancellationTokenSource? _searchCts;
+    private int _searchGeneration;
+
+    /// <summary>What the grid shows: the filtered folder listing, or the recursive search results.</summary>
+    public object DisplayedItems => _showingSearchResults ? SearchResults : FilteredItems;
 
     public ICollectionView FilteredItems { get; }
     public AudioPlayerViewModel AudioPlayer { get; }
+
+    /// <summary>Raised with the new list when the remembered folders actually change.</summary>
+    public event Action<IReadOnlyList<string>>? RecentFoldersChanged;
 
     public ExplorerViewModel(ExplorerService explorerService, InspectorViewModel inspectorViewModel, AudioPlayerViewModel? audioPlayer = null)
     {
@@ -66,7 +87,127 @@ public partial class ExplorerViewModel : ObservableObject
 
     partial void OnSearchFilterChanged(string value)
     {
-        FilteredItems.Refresh();
+        if (!IsRecursiveSearch)
+        {
+            FilteredItems.Refresh();
+            UpdateStatusSummary();
+            return;
+        }
+
+        _ = ScheduleRecursiveSearchAsync();
+    }
+
+    partial void OnIsRecursiveSearchChanged(bool value)
+    {
+        if (!value)
+        {
+            CancelRecursiveSearch();
+            ClearSearchResults();
+            FilteredItems.Refresh();
+            UpdateStatusSummary();
+            return;
+        }
+
+        _ = ScheduleRecursiveSearchAsync();
+    }
+
+    /// <summary>Cancels the pending debounce or running walk; called on navigation and when the toggle is cleared.</summary>
+    public void CancelRecursiveSearch()
+    {
+        _searchGeneration++;
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+        IsSearching = false;
+    }
+
+    private async Task ScheduleRecursiveSearchAsync()
+    {
+        CancelRecursiveSearch();
+
+        string query = SearchFilter.Trim();
+        if (query.Length < 2)
+        {
+            ClearSearchResults();
+            return;
+        }
+
+        string root = CurrentLocation.DiskPath;
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
+        {
+            ClearSearchResults();
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+        int generation = ++_searchGeneration;
+
+        try
+        {
+            // Keystrokes arrive faster than a folder walk finishes: wait for a pause first.
+            await Task.Delay(250, cts.Token).ConfigureAwait(true);
+
+            IsSearching = true;
+            var result = await RecursiveSearchService
+                .SearchAsync(root, query, RecursiveSearchService.DefaultMaxResults, null, cts.Token)
+                .ConfigureAwait(true);
+
+            if (generation != _searchGeneration || cts.IsCancellationRequested) return;
+
+            ApplySearchResults(result);
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer keystroke or by a navigation.
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"Recursive search failed in '{root}': {ex.Message}");
+        }
+        finally
+        {
+            if (generation == _searchGeneration)
+            {
+                IsSearching = false;
+            }
+        }
+    }
+
+    private void ApplySearchResults(RecursiveSearchResult result)
+    {
+        SearchResults.Clear();
+        foreach (var item in result.Items)
+        {
+            SearchResults.Add(item);
+        }
+
+        IsSearchTruncated = result.IsTruncated;
+
+        if (!_showingSearchResults)
+        {
+            _showingSearchResults = true;
+            OnPropertyChanged(nameof(DisplayedItems));
+        }
+
+        UpdateStatusSummary();
+    }
+
+    private void ClearSearchResults()
+    {
+        if (SearchResults.Count > 0)
+        {
+            SearchResults.Clear();
+        }
+
+        IsSearchTruncated = false;
+
+        if (_showingSearchResults)
+        {
+            _showingSearchResults = false;
+            OnPropertyChanged(nameof(DisplayedItems));
+        }
+
         UpdateStatusSummary();
     }
 
@@ -83,6 +224,10 @@ public partial class ExplorerViewModel : ObservableObject
     {
         try
         {
+            // Results belong to the folder the user just left.
+            CancelRecursiveSearch();
+            ClearSearchResults();
+
             UpdateNavigationState();
             await LoadItemsAsync();
 
@@ -90,10 +235,35 @@ public partial class ExplorerViewModel : ObservableObject
             if (!string.IsNullOrEmpty(diskPath) && (Directory.Exists(diskPath) || File.Exists(diskPath)))
             {
                 var settings = KLT.App.Themes.ThemeManager.LoadSettings();
-                if (settings.RememberLastFolders && settings.LastBrowserFolder != diskPath)
+                if (settings.RememberLastFolders)
                 {
-                    settings.LastBrowserFolder = diskPath;
-                    KLT.App.Themes.ThemeManager.SaveSettings(settings);
+                    bool changed = false;
+
+                    if (settings.LastBrowserFolder != diskPath)
+                    {
+                        settings.LastBrowserFolder = diskPath;
+                        changed = true;
+                    }
+
+                    // Archives and vanished paths are refused by the helper, so only real folders
+                    // end up in the recent list.
+                    var recent = RecentFolders.Add(settings.RecentFolders, diskPath);
+                    bool recentChanged = !RecentFolders.SameAs(settings.RecentFolders, recent);
+                    if (recentChanged)
+                    {
+                        settings.RecentFolders = recent;
+                        changed = true;
+                    }
+
+                    if (changed)
+                    {
+                        KLT.App.Themes.ThemeManager.SaveSettings(settings);
+                    }
+
+                    if (recentChanged)
+                    {
+                        RecentFoldersChanged?.Invoke(recent);
+                    }
                 }
             }
         }
@@ -353,6 +523,13 @@ public partial class ExplorerViewModel : ObservableObject
 
     private void UpdateStatusSummary()
     {
+        if (_showingSearchResults)
+        {
+            string suffix = IsSearchTruncated ? $" (limit {RecursiveSearchService.DefaultMaxResults} reached)" : string.Empty;
+            StatusSummary = $"{SearchResults.Count} match(es) in subfolders{suffix}";
+            return;
+        }
+
         int total = Items.Count;
         int selected = SelectedItems.Count;
 

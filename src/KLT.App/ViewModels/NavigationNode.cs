@@ -14,6 +14,9 @@ public partial class NavigationNode : ObservableObject
 
     public bool IsQuickAccessGroup { get; init; }
     public bool IsQuickAccessItem { get; init; }
+
+    /// <summary>Header of the recent-folders group: selecting it must not navigate anywhere.</summary>
+    public bool IsRecentGroup { get; init; }
     public bool IsExpandableDirectory { get; init; }
 
     [ObservableProperty]

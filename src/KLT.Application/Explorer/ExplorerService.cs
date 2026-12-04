@@ -378,21 +378,7 @@ public sealed class ExplorerService : IDisposable
         return _cachedArchive;
     }
 
-    private static ItemKind DetectFileKind(string extension)
-    {
-        string ext = extension.ToLowerInvariant();
-        return ext switch
-        {
-            ".nkx" => ItemKind.NkxArchive,
-            ".nkr" => ItemKind.NkrArchive,
-            ".nicnt" => ItemKind.NicntArchive,
-            ".nks" => ItemKind.NksArchive,
-            ".ncw" or ".wav" or ".flac" or ".aif" or ".aiff" or ".mp3" or ".m4a" or ".ogg" => ItemKind.AudioFile,
-            ".nki" or ".nkm" => ItemKind.NkiFile,
-            ".png" or ".jpg" or ".jpeg" or ".bmp" or ".tga" => ItemKind.ImageFile,
-            _ => ItemKind.OtherFile
-        };
-    }
+    private static ItemKind DetectFileKind(string extension) => FileKindDetector.Detect(extension);
 
     public void Dispose()
     {

@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -90,9 +92,31 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _feedbackMessage = "Preferences are saved automatically.";
 
+    // "About & diagnostics" card: the real values, not a hard-coded product string.
+    [ObservableProperty]
+    private string _aboutRuntime = string.Empty;
+
+    [ObservableProperty]
+    private string _aboutSystem = string.Empty;
+
+    [ObservableProperty]
+    private string _aboutStorageMode = string.Empty;
+
+    [ObservableProperty]
+    private string _aboutSettingsPath = string.Empty;
+
+    [ObservableProperty]
+    private string _aboutLogPath = string.Empty;
+
+    [ObservableProperty]
+    private string _aboutKeyDatabasePath = string.Empty;
+
     private bool _isLoading = false;
 
     public Action<AppSettings>? OnSettingsUpdated { get; set; }
+
+    /// <summary>Raised after an import, when the whole shell has to be rebuilt (navigation tree).</summary>
+    public Action? OnSettingsImported { get; set; }
 
     public SettingsViewModel()
     {
@@ -188,6 +212,13 @@ public partial class SettingsViewModel : ObservableObject
             StorageModeDisplay = IsPortableMode
                 ? "Portable Mode (Executable directory)"
                 : "Standard Mode (User AppData)";
+
+            AboutRuntime = RuntimeInformation.FrameworkDescription;
+            AboutSystem = $"{RuntimeInformation.OSDescription} • {RuntimeInformation.ProcessArchitecture}";
+            AboutStorageMode = StorageModeDisplay;
+            AboutSettingsPath = ThemeManager.SettingsFile;
+            AboutLogPath = Path.Combine(ResolveLogFolder(), "crash.log");
+            AboutKeyDatabasePath = Path.Combine(AppContext.BaseDirectory, "nklibs.db");
 
             UpdateSelectedColorFlag(CurrentAccentName);
             UpdateSelectedLanguageFlag(CurrentLanguageCode);
@@ -321,6 +352,166 @@ public partial class SettingsViewModel : ObservableObject
     partial void OnDefaultCleanWorkFilesChanged(bool value)
     {
         if (!_isLoading) SaveSettings();
+    }
+
+    private static string ResolveLogFolder()
+    {
+        if (ThemeManager.IsPortableMode)
+        {
+            return Path.Combine(AppContext.BaseDirectory, "logs");
+        }
+
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "KuLT",
+            "logs");
+    }
+
+    [RelayCommand]
+    public void OpenSettingsFolder()
+    {
+        try
+        {
+            string? folder = Path.GetDirectoryName(ThemeManager.SettingsFile);
+            OpenShellTarget(folder);
+        }
+        catch (Exception ex)
+        {
+            FileOperationFailed("folder", ex);
+        }
+    }
+
+    [RelayCommand]
+    public void OpenLogsFolder()
+    {
+        try
+        {
+            OpenShellTarget(ResolveLogFolder());
+        }
+        catch (Exception ex)
+        {
+            FileOperationFailed("folder", ex);
+        }
+    }
+
+    [RelayCommand]
+    public void OpenSourceRepository()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "https://github.com/manzing/NKXTool",
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            FileOperationFailed("link", ex);
+        }
+    }
+
+    private static void OpenShellTarget(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+
+        Directory.CreateDirectory(path);
+        Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+    }
+
+    [RelayCommand]
+    public void ExportSettings()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export KuLT settings",
+            Filter = "KuLT settings (*.json)|*.json|All files (*.*)|*.*",
+            DefaultExt = ".json",
+            FileName = "kult-settings.json",
+            AddExtension = true
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            string target = Path.GetFullPath(dialog.FileName);
+            string live = Path.GetFullPath(ThemeManager.SettingsFile);
+
+            if (string.Equals(target, live, StringComparison.OrdinalIgnoreCase))
+            {
+                var answer = MessageBox.Show(
+                    "This is the settings file KuLT is currently using. Overwrite it and keep a .bak copy?",
+                    "Export settings",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+
+                if (answer != MessageBoxResult.Yes) return;
+                AppSettingsJson.Backup(live);
+            }
+
+            AppSettingsJson.Write(target, ThemeManager.LoadSettings());
+            FeedbackMessage = $"Settings exported to '{target}'.";
+        }
+        catch (Exception ex)
+        {
+            FileOperationFailed("export", ex);
+        }
+    }
+
+    [RelayCommand]
+    public void ImportSettings()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Import KuLT settings",
+            Filter = "KuLT settings (*.json)|*.json|All files (*.*)|*.*",
+            DefaultExt = ".json",
+            CheckFileExists = true
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        if (!AppSettingsJson.TryRead(dialog.FileName, out var imported, out string error))
+        {
+            MessageBox.Show(
+                $"This file cannot be imported.\n\n{error}",
+                "Import settings",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            string live = ThemeManager.SettingsFile;
+            AppSettingsJson.Backup(live);
+
+            // Applied before the reload so the whole window follows the imported accent and language.
+            ThemeManager.ApplyAccent(imported.AccentColorName);
+            LocalizationManager.Instance.SetLanguage(imported.Language);
+            ThemeManager.SaveSettings(imported);
+
+            LoadCurrentSettings();
+
+            OnSettingsUpdated?.Invoke(imported);
+            OnSettingsImported?.Invoke();
+
+            FeedbackMessage = $"Settings imported from '{Path.GetFileName(dialog.FileName)}'.";
+        }
+        catch (Exception ex)
+        {
+            FileOperationFailed("import", ex);
+        }
+    }
+
+    private static void FileOperationFailed(string operation, Exception ex)
+    {
+        MessageBox.Show(
+            $"The settings {operation} failed.\n\n{ex.Message}",
+            "Settings",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
     }
 
     private void SaveSettings()

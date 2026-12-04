@@ -106,7 +106,8 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="240" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <!-- Nav Buttons -->
@@ -195,6 +196,23 @@
                         <Path Data="{StaticResource GeomClose}" Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.6" Stretch="Uniform" Width="9" Height="9"/>
                     </Button>
                 </Grid>
+
+                <!-- Recursive search toggle and its state -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <CheckBox Content="{DynamicResource Loc_Browser_SearchSubfolders}"
+                              IsChecked="{Binding Explorer.IsRecursiveSearch}"
+                              Checked="RecursiveSearchToggle_Changed"
+                              Unchecked="RecursiveSearchToggle_Changed"
+                              FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                              ToolTip="{DynamicResource Loc_Browser_SearchSubfoldersHelp}"/>
+                    <TextBlock Text="{DynamicResource Loc_Browser_Searching}"
+                               Visibility="{Binding Explorer.IsSearching, Converter={StaticResource BoolToVisibilityConverter}}"
+                               FontSize="11.5" Foreground="{DynamicResource AccentHoverBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    <TextBlock Text="{DynamicResource Loc_Browser_SearchTruncated}"
+                               Visibility="{Binding Explorer.IsSearchTruncated, Converter={StaticResource BoolToVisibilityConverter}}"
+                               FontSize="11.5" Foreground="{StaticResource ErrorBrush}" VerticalAlignment="Center" Margin="10,0,0,0"
+                               ToolTip="{DynamicResource Loc_Browser_SearchTruncatedHelp}"/>
+                </StackPanel>
             </Grid>
         </Border>
 
@@ -263,7 +281,7 @@
 
                     <!-- Main Files DataGrid -->
                     <DataGrid x:Name="ExplorerGrid"
-                              ItemsSource="{Binding Explorer.FilteredItems}"
+                              ItemsSource="{Binding Explorer.DisplayedItems}"
                               SelectedItem="{Binding Explorer.SelectedItem, Mode=TwoWay}"
                               SelectionChanged="ExplorerGrid_SelectionChanged"
                               MouseDoubleClick="ExplorerGrid_MouseDoubleClick"
@@ -341,6 +359,16 @@
 
                             <!-- Column 6: Date Modified -->
                             <DataGridTextColumn Header="{DynamicResource Loc_Col_Modified}" Binding="{Binding DateModified, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" SortMemberPath="DateModified" Width="130" Foreground="{StaticResource TextMutedBrush}" />
+
+                            <!-- Column 7: Location (recursive search only; shown from code-behind because a
+                                 DataGridColumn is not part of the visual tree and cannot bind Visibility) -->
+                            <DataGridTextColumn x:Name="LocationColumn"
+                                                Header="{DynamicResource Loc_Col_Location}"
+                                                Binding="{Binding LocationDescription}"
+                                                SortMemberPath="LocationDescription"
+                                                Width="2*"
+                                                Visibility="Collapsed"
+                                                Foreground="{StaticResource TextMutedBrush}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>

@@ -127,6 +127,30 @@
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Iniciar conversión</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Cancelar</sys:String>
 
+    <!-- Recursive search -->
+    <sys:String x:Key="Loc_Browser_SearchSubfolders">Incluir subcarpetas</sys:String>
+    <sys:String x:Key="Loc_Browser_SearchSubfoldersHelp">Buscar en la carpeta actual y en todas sus subcarpetas.</sys:String>
+    <sys:String x:Key="Loc_Browser_Searching">Buscando…</sys:String>
+    <sys:String x:Key="Loc_Browser_SearchTruncated">Límite de resultados</sys:String>
+    <sys:String x:Key="Loc_Browser_SearchTruncatedHelp">Solo se listan las primeras 5000 coincidencias — refine la búsqueda para ver las demás.</sys:String>
+    <sys:String x:Key="Loc_Col_Location">Ubicación</sys:String>
+    <sys:String x:Key="Loc_Settings_ExportSettings">Exportar ajustes…</sys:String>
+    <sys:String x:Key="Loc_Settings_ImportSettings">Importar ajustes…</sys:String>
+
+    <!-- About & diagnostics -->
+    <sys:String x:Key="Loc_About_Title">ACERCA DE &amp; DIAGNÓSTICO</sys:String>
+    <sys:String x:Key="Loc_About_Version">Versión</sys:String>
+    <sys:String x:Key="Loc_About_Runtime">Runtime .NET</sys:String>
+    <sys:String x:Key="Loc_About_System">Sistema</sys:String>
+    <sys:String x:Key="Loc_About_Storage">Almacenamiento de ajustes</sys:String>
+    <sys:String x:Key="Loc_About_SettingsFile">Archivo de ajustes</sys:String>
+    <sys:String x:Key="Loc_About_LogFile">Registro de fallos</sys:String>
+    <sys:String x:Key="Loc_About_KeyDatabase">Base de claves</sys:String>
+    <sys:String x:Key="Loc_About_Engines">Motores integrados</sys:String>
+    <sys:String x:Key="Loc_About_OpenSettingsFolder">Abrir carpeta de ajustes</sys:String>
+    <sys:String x:Key="Loc_About_OpenLogsFolder">Abrir carpeta de registros</sys:String>
+    <sys:String x:Key="Loc_About_Source">Proyecto NKXTool</sys:String>
+
     <!-- Batch Studio -->
     <sys:String x:Key="Loc_Batch_Title">COLA DE CONVERSIÓN POR LOTES</sys:String>
     <sys:String x:Key="Loc_Batch_Badge">AUTOMATIZACIÓN SECUENCIAL</sys:String>
