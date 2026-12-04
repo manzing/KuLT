@@ -410,7 +410,7 @@
                         <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentHoverBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding FeedbackMessage}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="KLT v1.0.0-dev • Windows x64" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
+                    <TextBlock Grid.Column="1" Text="{Binding AppInfoLine}" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"/>
                 </Grid>
             </Border>
         </Grid>

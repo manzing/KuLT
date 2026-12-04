@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -34,6 +35,18 @@ public partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<PipelineEngineOption> PipelineEngines => PipelineEngineOption.AllEngines;
 
     public string AppVersionDisplay => AppInfo.Display;
+
+    /// <summary>Full identity line for the settings footer: version, real OS build and process architecture.</summary>
+    public string AppInfoLine { get; } = BuildAppInfoLine();
+
+    private static string BuildAppInfoLine()
+    {
+        string os = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            ? $"Windows {Environment.OSVersion.Version}"
+            : RuntimeInformation.OSDescription;
+        string architecture = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        return $"KuLT {AppInfo.Display} • {os} • {architecture}";
+    }
 
     [ObservableProperty]
     private string _currentAccentName = "Kontakt Orange";

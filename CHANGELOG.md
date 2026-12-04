@@ -4,6 +4,25 @@ All notable changes to KuLT are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- German, Spanish and Italian interfaces now translate the Convert Studio strip-pattern labels
+  instead of showing the English text.
+- The settings footer shows the actual release version and the real OS build and architecture,
+  instead of a hard-coded "v1.0.0-dev • Windows x64".
+
+### Added
+
+- A test locks the five language dictionaries to the same set of keys, so a missing translation
+  cannot reach a release again.
+
+### Notes
+
+- The solution and project files still reference the NKXTool and conNCW-NG sources by absolute
+  path: KuLT must be built on a machine where both repositories are checked out.
+
 ## [1.0.3] - 2026-12-04
 
 ### Fixed

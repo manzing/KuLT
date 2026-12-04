@@ -117,6 +117,12 @@
     <sys:String x:Key="Loc_ConvertStudio_DummyFill">Genera dummy NCW silenziosi per l'audio rimosso</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_PauseAfterNkx">Pausa dopo estrazione per modifiche manuali</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_MergeMonoliths">Unisci tutti i monoliti in un'unica sequenza NKX consolidata</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PreStripLabel">Pattern di esclusione preliminare:</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_PreStripTooltip">Pattern separati da virgole da escludere prima della conversione (es. *Surround*, *Mic3*). I sample esclusi evitano del tutto il ricampionamento audio.</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_StripPatternLabel">Pattern dei sample da escludere:</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ExcludeMatches">Escludi corrispondenze</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ApplyToAllRemaining">Applica questo pattern a tutti i contenitori NKX successivi senza chiedere</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_ResumeAndRepack">Riprendi e riconfeziona</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_SequentialAdvisory">I task vengono eseguiti rigorosamente in sequenza per massimizzare la velocità di trasferimento NVMe/SSD.</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Avvia conversione</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Annulla</sys:String>
