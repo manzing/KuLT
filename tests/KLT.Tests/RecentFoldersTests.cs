@@ -108,6 +108,20 @@ public class RecentFoldersTests : IDisposable
     }
 
     [Fact]
+    public void AddNeverProbesTheRememberedFolders()
+    {
+        string gone = MakeFolder("gone");
+        Directory.Delete(gone, recursive: true);
+
+        var updated = RecentFolders.Add(new List<string> { gone }, MakeFolder("current"));
+
+        // Purging is Prune's job, done once when the list is loaded: a navigation must not hit
+        // the disk for every remembered entry.
+        Assert.Equal(2, updated.Count);
+        Assert.Equal("current", Path.GetFileName(updated[0]));
+    }
+
+    [Fact]
     public void SameAsIsOrderSensitiveAndIgnoresCase()
     {
         string a = MakeFolder("a");

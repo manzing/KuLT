@@ -377,7 +377,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            FileOperationFailed("folder", ex);
+            ShowFailure("The folder could not be opened.", ex);
         }
     }
 
@@ -390,7 +390,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            FileOperationFailed("folder", ex);
+            ShowFailure("The folder could not be opened.", ex);
         }
     }
 
@@ -407,7 +407,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            FileOperationFailed("link", ex);
+            ShowFailure("The link could not be opened.", ex);
         }
     }
 
@@ -455,7 +455,7 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            FileOperationFailed("export", ex);
+            ShowFailure("The settings could not be exported.", ex);
         }
     }
 
@@ -484,13 +484,41 @@ public partial class SettingsViewModel : ObservableObject
 
         try
         {
+            // The file may come from another machine or an older palette list: normalise what the
+            // window cannot honour, so it never shows a palette that does not exist or recents the
+            // user asked to stop remembering.
+            if (!ThemeManager.AccentPalettes.ContainsKey(imported.AccentColorName))
+            {
+                imported.AccentColorName = "Kontakt Orange";
+            }
+
+            if (!imported.RememberLastFolders)
+            {
+                imported.RecentFolders = null;
+            }
+
             string live = ThemeManager.SettingsFile;
             AppSettingsJson.Backup(live);
+            ThemeManager.SaveSettings(imported);
 
-            // Applied before the reload so the whole window follows the imported accent and language.
+            // SaveSettings falls back to %APPDATA% when the portable file is not writable, without
+            // saying so: verify the values really landed instead of reporting a success the user
+            // cannot see.
+            var written = ThemeManager.LoadSettings();
+            if (!string.Equals(written.Language, imported.Language, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(written.AccentColorName, imported.AccentColorName, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(
+                    "The settings file could not be written. KuLT keeps its current settings.",
+                    "Import settings",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                return;
+            }
+
+            // Applied after the write, so a failed import cannot repaint the whole window.
             ThemeManager.ApplyAccent(imported.AccentColorName);
             LocalizationManager.Instance.SetLanguage(imported.Language);
-            ThemeManager.SaveSettings(imported);
 
             LoadCurrentSettings();
 
@@ -501,17 +529,13 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            FileOperationFailed("import", ex);
+            ShowFailure("The settings could not be imported.", ex);
         }
     }
 
-    private static void FileOperationFailed(string operation, Exception ex)
+    private static void ShowFailure(string message, Exception ex)
     {
-        MessageBox.Show(
-            $"The settings {operation} failed.\n\n{ex.Message}",
-            "Settings",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        MessageBox.Show($"{message}\n\n{ex.Message}", "Settings", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     private void SaveSettings()

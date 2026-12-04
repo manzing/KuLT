@@ -15,7 +15,10 @@ public static class RecentFolders
     /// </summary>
     public static List<string> Add(IReadOnlyList<string>? current, string? path, int capacity = DefaultCapacity)
     {
-        var result = Prune(current, capacity);
+        // Deliberately no disk probe on the remembered entries: this runs on every navigation, on
+        // the UI thread, and one unplugged network share would freeze the window. Purging is
+        // Prune's job, when the list is loaded.
+        var result = Deduplicate(current, capacity);
         if (capacity <= 0) return result;
 
         string? normalized = Normalize(path);
@@ -49,6 +52,28 @@ public static class RecentFolders
             }
 
             result.Add(normalized);
+            if (result.Count >= capacity) break;
+        }
+
+        return result;
+    }
+
+    private static List<string> Deduplicate(IReadOnlyList<string>? current, int capacity)
+    {
+        var result = new List<string>();
+        if (current == null || capacity <= 0) return result;
+
+        foreach (string candidate in current)
+        {
+            if (string.IsNullOrWhiteSpace(candidate)) continue;
+
+            string trimmed = candidate.Trim();
+            if (result.Any(existing => string.Equals(existing, trimmed, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            result.Add(trimmed);
             if (result.Count >= capacity) break;
         }
 

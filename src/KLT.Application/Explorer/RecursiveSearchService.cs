@@ -6,13 +6,11 @@ public sealed class RecursiveSearchResult
 {
     public required IReadOnlyList<ExplorerItem> Items { get; init; }
     public bool IsTruncated { get; init; }
-    public int FoldersVisited { get; init; }
 
     public static RecursiveSearchResult Empty { get; } = new()
     {
         Items = Array.Empty<ExplorerItem>(),
-        IsTruncated = false,
-        FoldersVisited = 0
+        IsTruncated = false
     };
 }
 
@@ -30,28 +28,25 @@ public static class RecursiveSearchService
         string rootPath,
         string query,
         int maxResults = DefaultMaxResults,
-        IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        return Task.Run(() => Search(rootPath, query, maxResults, progress, cancellationToken), cancellationToken);
+        return Task.Run(() => Search(rootPath, query, maxResults, cancellationToken), cancellationToken);
     }
 
     public static RecursiveSearchResult Search(
         string rootPath,
         string query,
         int maxResults = DefaultMaxResults,
-        IProgress<int>? progress = null,
         CancellationToken cancellationToken = default)
     {
         string needle = (query ?? string.Empty).Trim();
-        if (needle.Length == 0 || string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
+        if (needle.Length == 0 || maxResults <= 0 || string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
         {
             return RecursiveSearchResult.Empty;
         }
 
         var results = new List<ExplorerItem>();
         var pending = new Stack<string>();
-        int foldersVisited = 0;
         bool truncated = false;
 
         try
@@ -68,12 +63,6 @@ public static class RecursiveSearchService
             cancellationToken.ThrowIfCancellationRequested();
 
             string current = pending.Pop();
-            foldersVisited++;
-
-            if (progress != null && foldersVisited % 25 == 0)
-            {
-                progress.Report(results.Count);
-            }
 
             foreach (var child in ReadChildren(current))
             {
@@ -142,8 +131,7 @@ public static class RecursiveSearchService
         return new RecursiveSearchResult
         {
             Items = results,
-            IsTruncated = truncated,
-            FoldersVisited = foldersVisited
+            IsTruncated = truncated
         };
     }
 

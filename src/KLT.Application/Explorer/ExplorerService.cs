@@ -229,7 +229,7 @@ public sealed class ExplorerService : IDisposable
             foreach (var file in dirInfo.GetFiles())
             {
                 if ((file.Attributes & FileAttributes.Hidden) != 0) continue;
-                var kind = DetectFileKind(file.Extension);
+                var kind = FileKindDetector.Detect(file.Extension);
                 list.Add(new ExplorerItem
                 {
                     Name = file.Name,
@@ -341,7 +341,7 @@ public sealed class ExplorerService : IDisposable
     private ExplorerItem CreateArchiveEntryItem(string archivePath, ArchiveEntry entry, string displayName)
     {
         string ext = Path.GetExtension(entry.RelativePath);
-        var kind = DetectFileKind(ext);
+        var kind = FileKindDetector.Detect(ext);
 
         return new ExplorerItem
         {
@@ -377,8 +377,6 @@ public sealed class ExplorerService : IDisposable
 
         return _cachedArchive;
     }
-
-    private static ItemKind DetectFileKind(string extension) => FileKindDetector.Detect(extension);
 
     public void Dispose()
     {

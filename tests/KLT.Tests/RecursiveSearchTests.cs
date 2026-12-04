@@ -136,5 +136,6 @@ public class RecursiveSearchTests : IDisposable
 
         Assert.Empty(RecursiveSearchService.Search(_root, "   ").Items);
         Assert.Empty(RecursiveSearchService.Search(Path.Combine(_root, "nope"), "kick").Items);
+        Assert.Empty(RecursiveSearchService.Search(_root, "kick", maxResults: 0).Items);
     }
 }

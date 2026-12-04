@@ -60,8 +60,9 @@ public partial class ExplorerViewModel : ObservableObject
     public ObservableCollection<ExplorerItem> SearchResults { get; } = new();
 
     private bool _showingSearchResults;
+
+    // The source of the search that is currently debouncing or walking; null when none is.
     private CancellationTokenSource? _searchCts;
-    private int _searchGeneration;
 
     /// <summary>What the grid shows: the filtered folder listing, or the recursive search results.</summary>
     public object DisplayedItems => _showingSearchResults ? SearchResults : FilteredItems;
@@ -114,10 +115,12 @@ public partial class ExplorerViewModel : ObservableObject
     /// <summary>Cancels the pending debounce or running walk; called on navigation and when the toggle is cleared.</summary>
     public void CancelRecursiveSearch()
     {
-        _searchGeneration++;
-        _searchCts?.Cancel();
-        _searchCts?.Dispose();
+        // Cancelling only: the call that created the source disposes it in its own finally, so a
+        // token can never be observed after disposal. Also, every continuation here runs on the
+        // dispatcher, so this cannot race with a search completing.
+        var cts = _searchCts;
         _searchCts = null;
+        cts?.Cancel();
         IsSearching = false;
     }
 
@@ -141,19 +144,18 @@ public partial class ExplorerViewModel : ObservableObject
 
         var cts = new CancellationTokenSource();
         _searchCts = cts;
-        int generation = ++_searchGeneration;
 
         try
         {
             // Keystrokes arrive faster than a folder walk finishes: wait for a pause first.
-            await Task.Delay(250, cts.Token).ConfigureAwait(true);
+            await Task.Delay(250, cts.Token);
 
             IsSearching = true;
             var result = await RecursiveSearchService
-                .SearchAsync(root, query, RecursiveSearchService.DefaultMaxResults, null, cts.Token)
-                .ConfigureAwait(true);
+                .SearchAsync(root, query, RecursiveSearchService.DefaultMaxResults, cts.Token);
 
-            if (generation != _searchGeneration || cts.IsCancellationRequested) return;
+            // A newer keystroke or a navigation replaced this search: its results are stale.
+            if (!ReferenceEquals(_searchCts, cts)) return;
 
             ApplySearchResults(result);
         }
@@ -167,10 +169,13 @@ public partial class ExplorerViewModel : ObservableObject
         }
         finally
         {
-            if (generation == _searchGeneration)
+            if (ReferenceEquals(_searchCts, cts))
             {
+                _searchCts = null;
                 IsSearching = false;
             }
+
+            cts.Dispose();
         }
     }
 

@@ -894,7 +894,7 @@ public partial class MainViewModel : ObservableObject
         };
 
         NavigationNodes.Add(_recentNode);
-        RefreshRecentFoldersNode(settings.RecentFolders);
+        RefreshRecentFoldersNode(settings.RecentFolders, prune: true);
 
         // 3. This PC & Drives
         var thisPc = new NavigationNode("This PC", new NavigationLocation(), "IconPc")
@@ -923,19 +923,20 @@ public partial class MainViewModel : ObservableObject
     private void OnRecentFoldersChanged(IReadOnlyList<string> folders) => RefreshRecentFoldersNode(folders);
 
     /// <summary>
-    /// Rebuilds the children of the "Recent folders" node in place. Called on every navigation
-    /// that changes the list, and after settings are imported.
+    /// Rebuilds the children of the "Recent folders" node in place. Only the load and import
+    /// paths probe the disk (<paramref name="prune"/>); a navigation rebuilds from the list it
+    /// just produced, so browsing never waits on a disconnected share.
     /// </summary>
-    private void RefreshRecentFoldersNode(IReadOnlyList<string>? folders)
+    private void RefreshRecentFoldersNode(IReadOnlyList<string>? folders, bool prune = false)
     {
         if (_recentNode == null) return;
 
-        folders ??= ThemeManager.LoadSettings().RecentFolders;
-        var pruned = RecentFolders.Prune(folders);
+        var source = folders ?? ThemeManager.LoadSettings().RecentFolders;
+        IReadOnlyList<string> entries = prune ? RecentFolders.Prune(source) : (source ?? Array.Empty<string>());
 
         _recentNode.Children.Clear();
 
-        foreach (string folder in pruned)
+        foreach (string folder in entries)
         {
             string title = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
             if (string.IsNullOrEmpty(title)) title = folder;
