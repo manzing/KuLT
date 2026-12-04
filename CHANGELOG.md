@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to KuLT are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.3] - 2026-12-04
+
+### Fixed
+
+- Extraction can no longer write outside the chosen destination folder, and large
+  samples are streamed instead of buffered whole in memory.
+- Archive entries are read from their own container, so the inspector and the audio
+  preview no longer conflict when several views target the same archive.
+- Overwriting existing files during extraction asks for confirmation and the summary
+  reports how many files were replaced.
+- Audio export from a container produces real audio files instead of copying the
+  archive under a `.wav`/`.flac` name.
+- Duplicate paths detected during a multi-monolith merge are reported instead of
+  silently keeping the last one.
+- UNC paths show a correct breadcrumb, and a fast navigation can no longer display
+  the contents of a folder that was already left.
+- WAV inspection handles extensible headers and word-aligned (odd-sized) chunks.
+- NKR repacking writes to a temporary file and swaps it in, so a failure cannot leave
+  a truncated container.
+- Generated SNPIDs are reserved for the session and never handed out twice.
+- Settings live in a single `%APPDATA%\KuLT` folder, with the previous `KLT` file
+  migrated on first start.
+- Task logs go to `%LOCALAPPDATA%\KuLT\logs` instead of the install directory.
+
+### Added
+
+- Release version shown in the settings header, read from the assembly.
+- Builds write each configuration to `bin\Debug` / `bin\Release`, ready to publish.
+- Regression tests for path confinement, streaming extraction, audio export, UNC
+  breadcrumbs, WAV padding and SNPID uniqueness.
+
+## [1.0.0] - 2026-11-11
+
+### Added
+
+- Virtual container explorer and inspector for `.nkx`, `.nkr` and `.nicnt` files,
+  including keyboard type-ahead navigation and drag-out of loose samples.
+- LiTE Converter Studio: in-RAM 24→16 bit conversion, microphone channel stripping
+  with silent NCW placeholders, ping-pong I/O between drives.
+- Batch studio queue and task panel.
+- NKX unpacker/repacker with automatic 1.95 GB volume splitting, NKR resource
+  utility, audio converter/exporter with dithering, NICNT and wallpaper generator,
+  NICNT/XML editor and key database updater.
+- Built-in audio preview for NCW, WAV, FLAC and MP3, from disk or inside containers.
+- English, French, German, Spanish and Italian interface, accent palettes, portable
+  `settings.json` storage.
