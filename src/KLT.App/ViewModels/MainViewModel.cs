@@ -59,6 +59,7 @@ public partial class MainViewModel : ObservableObject
         Explorer.RecentFoldersChanged += OnRecentFoldersChanged;
 
         ConvertStudio = new ConvertStudioViewModel();
+        ConvertStudio.ConversionSourceUsed += path => Explorer.MarkFolderUsed(path);
         BatchStudio = new BatchViewModel();
         ToolsStudio = new ToolsViewModel();
         ToolsStudio.OnOpenAudioConverter = (src) => ExportAudio(src);
@@ -338,6 +339,7 @@ public partial class MainViewModel : ObservableObject
             });
 
         TaskQueue.Default.Enqueue(task);
+        Explorer.MarkFolderUsed(folderToScan ?? (archives.Count > 0 ? Path.GetDirectoryName(archives[0]) : null));
         StatusText = $"Enqueued extraction task: {title}";
     }
 
@@ -441,6 +443,7 @@ public partial class MainViewModel : ObservableObject
             });
 
         TaskQueue.Default.Enqueue(task);
+        Explorer.MarkFolderUsed(Directory.Exists(src) ? src : Path.GetDirectoryName(src));
         StatusText = $"Enqueued audio conversion: {title}";
     }
 
@@ -494,6 +497,7 @@ public partial class MainViewModel : ObservableObject
             });
 
         TaskQueue.Default.Enqueue(task);
+        Explorer.MarkFolderUsed(Path.GetDirectoryName(targetArchive));
         StatusText = $"Enqueued file list export: {Path.GetFileName(destFile)}";
     }
 
@@ -555,6 +559,7 @@ public partial class MainViewModel : ObservableObject
             });
 
         TaskQueue.Default.Enqueue(task);
+        Explorer.MarkFolderUsed(src);
         StatusText = $"Enqueued NKX pack task: {Path.GetFileName(dst)}";
     }
 
@@ -929,6 +934,33 @@ public partial class MainViewModel : ObservableObject
 
     private void OnRecentFoldersChanged(IReadOnlyList<string> folders) => RefreshRecentFoldersNode(folders);
 
+    /// <summary>Removes one entry from the "Recent folders" list and refreshes the group.</summary>
+    public void RemoveFromRecentFolders(NavigationNode? node)
+    {
+        if (node == null || string.IsNullOrWhiteSpace(node.Location.DiskPath)) return;
+
+        var settings = ThemeManager.LoadSettings();
+        var current = settings.RecentFolders ?? new List<string>();
+        var remaining = current
+            .Where(p => !string.Equals(p, node.Location.DiskPath, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (remaining.Count == current.Count) return;
+
+        settings.RecentFolders = remaining;
+        try
+        {
+            ThemeManager.SaveSettings(settings);
+        }
+        catch
+        {
+            // Settings are a convenience here: the tree must still drop the entry.
+        }
+
+        RefreshRecentFoldersNode(remaining);
+        StatusText = $"Removed '{node.Title}' from recent folders";
+    }
+
     /// <summary>Re-reads the three group titles after a language change, in place.</summary>
     private void UpdateNavigationTitles()
     {
@@ -964,11 +996,14 @@ public partial class MainViewModel : ObservableObject
             string title = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
             if (string.IsNullOrEmpty(title)) title = folder;
 
+            // Flat shortcut: recent folders are destinations, not branches of the tree.
             _recentNode.Children.Add(new NavigationNode(
                 title,
                 new NavigationLocation { DiskPath = folder, VirtualSubPath = string.Empty },
-                "IconFolder",
-                isExpandable: true));
+                "IconFolder")
+            {
+                IsRecentItem = true
+            });
         }
     }
 }

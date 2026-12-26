@@ -14,6 +14,7 @@
     <sys:String x:Key="Loc_Nav_QuickAccess">Accesso rapido</sys:String>
     <sys:String x:Key="Loc_Nav_RecentFolders">Cartelle recenti</sys:String>
     <sys:String x:Key="Loc_Nav_ThisPc">Questo PC</sys:String>
+    <sys:String x:Key="Loc_Browser_RemoveRecent">Rimuovi dalle cartelle recenti</sys:String>
 
     <!-- Common Modal / Action Strings -->
     <sys:String x:Key="Loc_Common_BrowseFile">Sfoglia file…</sys:String>
@@ -131,6 +132,29 @@
     <sys:String x:Key="Loc_ConvertStudio_SequentialAdvisory">I task vengono eseguiti rigorosamente in sequenza per massimizzare la velocità di trasferimento NVMe/SSD.</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Avvia conversione</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Annulla</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_SelectPatternsBtn">Scegli pattern</sys:String>
+
+    <!-- Sample Pattern Browser Modal -->
+    <sys:String x:Key="Loc_SampleBrowser_WindowTitle">Seleziona pattern di esclusione — KuLT</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_Title">CATALOGO SAMPLE NKX E BUILDER PATTERN</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_Sub">Elenco in memoria tramite NKXTool.Core. Filtra i sample, seleziona i token ricorrenti o aggiungi caratteri jolly personalizzati.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_FilterTooltip">Filtra per nome file, cartella o jolly (es. Surround, *Mic3*, *_RR4*). Sono supportati valori separati da virgola.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ClearFilter">Cancella filtro</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_AddFilterBtn">+ Aggiungi filtro come pattern</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ShowMatchedOnly">Mostra solo i sample corrispondenti ai pattern selezionati</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_FilterHint">Jolly: * (qualsiasi testo) • ? (1 carattere) • separati da virgola</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_SuggestionsHeader">PATTERN SUGGERITI</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_CatalogHeader">SAMPLE AUDIO IN MEMORIA</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_AddSelectedBtn">+ Aggiungi selezione</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ColPath">PERCORSO</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ColContainer">CONTENITORE</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_SelectedPatternsLabel">PATTERN DI ESCLUSIONE SELEZIONATI (SEPARATI DA VIRGOLA)</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ClearAll">Cancella tutto</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_DoubleClickHint">Suggerimento: fai doppio clic su un sample per filtrare per nome o seleziona i pattern suggeriti a sinistra.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ApplyBtn">Applica pattern</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_LoadMoreBtn">+ Carica 2 NKX / 5.000</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_LoadAllBtn">Carica tutto</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ScopeAdvisory">Anteprima limitata per evitare il caricamento completo di librerie molto grandi. I pattern selezionati verranno comunque applicati all'intera libreria durante la conversione.</sys:String>
 
     <!-- Recursive search -->
     <sys:String x:Key="Loc_Browser_SearchSubfolders">Includi sottocartelle</sys:String>

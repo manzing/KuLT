@@ -14,6 +14,7 @@
     <sys:String x:Key="Loc_Nav_QuickAccess">Accès rapide</sys:String>
     <sys:String x:Key="Loc_Nav_RecentFolders">Dossiers récents</sys:String>
     <sys:String x:Key="Loc_Nav_ThisPc">Ce PC</sys:String>
+    <sys:String x:Key="Loc_Browser_RemoveRecent">Retirer des dossiers récents</sys:String>
 
     <!-- Common Modal / Action Strings -->
     <sys:String x:Key="Loc_Common_BrowseFile">Parcourir Fichier…</sys:String>
@@ -131,6 +132,29 @@
     <sys:String x:Key="Loc_ConvertStudio_SequentialAdvisory">Les tâches sont exécutées strictement en séquentiel pour maximiser les débits NVMe/SSD.</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Lancer la Conversion</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Annuler</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_SelectPatternsBtn">Sélection motifs</sys:String>
+
+    <!-- Sample Pattern Browser Modal -->
+    <sys:String x:Key="Loc_SampleBrowser_WindowTitle">Sélection des motifs d'exclusion — KuLT</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_Title">CATALOGUE DES SAMPLES NKX &amp; MOTIFS</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_Sub">Listing en mémoire via NKXTool.Core. Filtrez les samples, cochez les jetons récurrents ou ajoutez vos propres motifs d'exclusion.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_FilterTooltip">Filtrer par nom, dossier ou joker (ex: Surround, *Mic3*, *_RR4*). Plusieurs valeurs séparées par des virgules sont acceptées.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ClearFilter">Effacer le filtre</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_AddFilterBtn">+ Ajouter ce filtre aux motifs</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ShowMatchedOnly">Afficher uniquement les samples ciblés par les motifs sélectionnés</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_FilterHint">Jokers : * (tout texte) • ? (1 caractère) • séparés par virgule</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_SuggestionsHeader">MOTIFS SUGGÉRÉS</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_CatalogHeader">SAMPLES AUDIO EN MÉMOIRE</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_AddSelectedBtn">+ Ajouter la sélection</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ColPath">CHEMIN</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ColContainer">CONTENEUR</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_SelectedPatternsLabel">MOTIFS D'EXCLUSION SÉLECTIONNÉS (SÉPARÉS PAR DES VIRGULES)</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ClearAll">Tout effacer</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_DoubleClickHint">Astuce : double-cliquez sur un sample pour filtrer sur son nom, ou cochez des motifs suggérés à gauche.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ApplyBtn">Appliquer les motifs</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_LoadMoreBtn">+ Charger 2 NKX / 5 000</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_LoadAllBtn">Tout charger</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ScopeAdvisory">Aperçu borné pour éviter de charger une grosse bibliothèque d'un bloc. Les motifs sélectionnés s'appliqueront bien à toute la bibliothèque lors de la conversion.</sys:String>
 
     <!-- Recursive search -->
     <sys:String x:Key="Loc_Browser_SearchSubfolders">Inclure les sous-dossiers</sys:String>

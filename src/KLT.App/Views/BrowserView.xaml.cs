@@ -353,9 +353,31 @@ public partial class BrowserView : UserControl
         }
     }
 
+    private void NavigationTreeHeader_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        // The group rows (Quick Access, Recent folders, This PC) have nothing to act on: an empty
+        // popup there would look broken.
+        if (sender is FrameworkElement element && element.DataContext is NavigationNode node &&
+            !node.CanPinToQuickAccess && !node.IsQuickAccessItem && !node.IsRecentItem)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private static NavigationNode? ResolveContextNode(object sender)
+    {
+        if (sender is not MenuItem item) return null;
+        if (item.DataContext is NavigationNode direct) return direct;
+
+        // Fallback in case the explicit DataContext binding on the ContextMenu has not been applied.
+        return item.Parent is ContextMenu menu && menu.PlacementTarget is FrameworkElement target
+            ? target.DataContext as NavigationNode
+            : null;
+    }
+
     private void ContextMenu_TreePinToQuickAccess_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuItem mi && mi.DataContext is NavigationNode node)
+        if (ResolveContextNode(sender) is NavigationNode node)
         {
             ViewModel?.PinToQuickAccess(node.Location.DiskPath);
         }
@@ -363,9 +385,17 @@ public partial class BrowserView : UserControl
 
     private void ContextMenu_TreeUnpinFromQuickAccess_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuItem mi && mi.DataContext is NavigationNode node)
+        if (ResolveContextNode(sender) is NavigationNode node)
         {
             ViewModel?.UnpinFromQuickAccess(node);
+        }
+    }
+
+    private void ContextMenu_TreeRemoveFromRecent_Click(object sender, RoutedEventArgs e)
+    {
+        if (ResolveContextNode(sender) is NavigationNode node)
+        {
+            ViewModel?.RemoveFromRecentFolders(node);
         }
     }
 

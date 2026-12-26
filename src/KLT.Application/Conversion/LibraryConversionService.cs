@@ -290,10 +290,18 @@ public sealed class LibraryConversionService
             PauseContext? pauseCtx = null;
             if (shouldPromptPause && options.PauseHandler != null)
             {
-                var audioPaths = audioEntries.Select(e => e.RelativePath).ToList();
+                string containerName = Path.GetFileName(sourceNkxPath);
+                var sampleCatalog = audioEntries
+                    .Select(e => new PauseSampleEntry
+                    {
+                        RelativePath = e.RelativePath,
+                        SizeBytes = e.Size,
+                        SourceContainer = containerName
+                    })
+                    .ToList();
                 pauseCtx = new PauseContext(
                     Path.GetFileNameWithoutExtension(sourceNkxPath),
-                    audioPaths,
+                    sampleCatalog,
                     entries.Count,
                     stagingDir);
 
@@ -555,21 +563,41 @@ public sealed class LibraryConversionService
             string? effectivePatterns = options.StripPatterns;
 
             // Interactive Pause (Mode 2 or Mode 4) BEFORE conversion if requested
+            PauseContext? pauseCtx = null;
             if (options.PauseAfterNkx && options.PauseHandler != null)
             {
-                var allAudioPaths = new List<string>();
+                var sampleCatalog = new List<PauseSampleEntry>();
                 int totalFiles = 0;
                 foreach (var nkx in nkxFiles)
                 {
                     using var archive = NkxArchive.Open(nkx);
+                    string containerName = Path.GetFileName(nkx);
                     var audioEntries = archive.Entries.Where(e => !e.IsDirectory && IsAudioEntry(e.RelativePath));
-                    allAudioPaths.AddRange(audioEntries.Select(e => e.RelativePath));
+                    foreach (var entry in audioEntries)
+                    {
+                        sampleCatalog.Add(new PauseSampleEntry
+                        {
+                            RelativePath = entry.RelativePath,
+                            SizeBytes = entry.Size,
+                            SourceContainer = containerName
+                        });
+                    }
                     totalFiles += archive.Entries.Count(e => !e.IsDirectory);
                 }
-                allAudioPaths.AddRange(looseAudioFiles.Select(f => Path.GetRelativePath(sourceDir, f)));
+                foreach (var loose in looseAudioFiles)
+                {
+                    long len = 0;
+                    try { len = new FileInfo(loose).Length; } catch { }
+                    sampleCatalog.Add(new PauseSampleEntry
+                    {
+                        RelativePath = Path.GetRelativePath(sourceDir, loose),
+                        SizeBytes = len,
+                        SourceContainer = "Loose"
+                    });
+                }
                 totalFiles += looseAudioFiles.Count;
 
-                var pauseCtx = new PauseContext(options.MergeBaseName, allAudioPaths, totalFiles, stagingDir);
+                pauseCtx = new PauseContext(options.MergeBaseName, sampleCatalog, totalFiles, stagingDir);
                 var pauseResult = await options.PauseHandler(pauseCtx);
                 if (pauseResult.Action == PauseAction.Cancel)
                 {
@@ -619,6 +647,13 @@ public sealed class LibraryConversionService
                         string fileName = Path.GetFileName(entry.RelativePath);
                         bool isExcluded = stripRegexes.Count > 0 &&
                                           stripRegexes.Any(r => r.IsMatch(fileName) || r.IsMatch(entry.RelativePath));
+
+                        if (pauseCtx != null &&
+                            (pauseCtx.DeletedOrStrippedEntries.Contains(entry.RelativePath) ||
+                             pauseCtx.DeletedOrStrippedEntries.Contains(fileName)))
+                        {
+                            isExcluded = true;
+                        }
 
                         if (isExcluded)
                         {
@@ -672,6 +707,13 @@ public sealed class LibraryConversionService
                 string fileName = Path.GetFileName(loose);
                 bool isExcluded = stripRegexes.Count > 0 &&
                                   stripRegexes.Any(r => r.IsMatch(fileName) || r.IsMatch(rel));
+
+                if (pauseCtx != null &&
+                    (pauseCtx.DeletedOrStrippedEntries.Contains(rel) ||
+                     pauseCtx.DeletedOrStrippedEntries.Contains(fileName)))
+                {
+                    isExcluded = true;
+                }
 
                 if (isExcluded)
                 {
@@ -1014,7 +1056,7 @@ public sealed class LibraryConversionService
         outNcw.Save(destinationNcwPath);
     }
 
-    private static bool IsAudioEntry(string relativePath)
+    internal static bool IsAudioEntry(string relativePath)
     {
         string ext = Path.GetExtension(relativePath);
         return AudioExtensions.Contains(ext);

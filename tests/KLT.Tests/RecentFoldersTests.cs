@@ -122,6 +122,14 @@ public class RecentFoldersTests : IDisposable
     }
 
     [Fact]
+    public void ShouldRememberRequiresEitherAnOperationOrARealStay()
+    {
+        Assert.False(RecentFolders.ShouldRemember(TimeSpan.FromSeconds(59), operationPerformed: false));
+        Assert.True(RecentFolders.ShouldRemember(TimeSpan.FromSeconds(60), operationPerformed: false));
+        Assert.True(RecentFolders.ShouldRemember(TimeSpan.Zero, operationPerformed: true));
+    }
+
+    [Fact]
     public void SameAsIsOrderSensitiveAndIgnoresCase()
     {
         string a = MakeFolder("a");

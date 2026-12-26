@@ -3,6 +3,7 @@
 # AI artifacts & backups
 .ai/
 .ai_backups/
+.freebuff/
 
 # Build outputs & binaries
 bin/

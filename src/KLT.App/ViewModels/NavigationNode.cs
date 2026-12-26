@@ -23,7 +23,18 @@ public partial class NavigationNode : ObservableObject
 
     /// <summary>Header of the recent-folders group: selecting it must not navigate anywhere.</summary>
     public bool IsRecentGroup { get; init; }
+
+    /// <summary>
+    /// A flat entry of the recent-folders group: a shortcut, not a branch. Its context menu can
+    /// therefore remove it from the list.
+    /// </summary>
+    public bool IsRecentItem { get; init; }
+
     public bool IsExpandableDirectory { get; init; }
+
+    /// <summary>True for a real folder that is neither a group nor already pinned.</summary>
+    public bool CanPinToQuickAccess =>
+        !IsQuickAccessGroup && !IsQuickAccessItem && !string.IsNullOrEmpty(Location.DiskPath);
 
     [ObservableProperty]
     private bool _isExpanded;

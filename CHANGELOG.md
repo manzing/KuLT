@@ -4,7 +4,25 @@ All notable changes to KuLT are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- Sample Pattern Browser dialog in Convert Studio to browse library samples, filter by pattern
+  or extension, and build strip/include patterns directly from real sample filenames.
+- Context menu actions on recent folders to pin a folder to Quick Access or remove it from the
+  list.
+
+### Changed
+
+- The navigation tree is easier to use: the chevron is now a full-height 24 px click target
+  instead of a 12 px glyph, and expanding deeply nested folders no longer makes the tree scroll
+  sideways. Long folder names are trimmed with an ellipsis and keep their full text as a tooltip.
+- "Recent folders" is a flat shortcut list: its entries no longer expand into the tree. A folder
+  is only remembered after 60 seconds of use, when an operation is launched from it, or when it
+  was the source of a Convert Studio conversion, instead of on every click.
+- Pause handling in Convert Studio (`PauseContext`) was hardened for reliable pause/resume
+  across conversion stages.
 
 ## [1.1.0] - 2026-12-04
 

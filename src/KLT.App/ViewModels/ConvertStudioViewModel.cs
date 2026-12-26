@@ -81,6 +81,10 @@ public partial class ConvertStudioViewModel : ObservableObject
     private bool _isPaused = false;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SelectPreStripPatternsCommand))]
+    private bool _isScanningCatalog = false;
+
+    [ObservableProperty]
     private string _pauseMessage = string.Empty;
 
     [ObservableProperty]
@@ -178,6 +182,7 @@ public partial class ConvertStudioViewModel : ObservableObject
 
     partial void OnSourcePathChanged(string value)
     {
+        SelectPreStripPatternsCommand.NotifyCanExecuteChanged();
         UpdatePingPongAdvisory();
         if (string.IsNullOrWhiteSpace(DestinationPath))
         {
@@ -276,6 +281,12 @@ public partial class ConvertStudioViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>
+    /// Raised with the source folder once a conversion has been enqueued, so the shell can list it
+    /// among the recent folders even when the user never opened it in the browser.
+    /// </summary>
+    public event Action<string>? ConversionSourceUsed;
 
     public void SetSourceFromBrowser(string path)
     {
@@ -512,6 +523,7 @@ public partial class ConvertStudioViewModel : ObservableObject
         );
 
         TaskQueue.Default.Enqueue(userTask);
+        ConversionSourceUsed?.Invoke(SourcePath);
         IsConverting = true;
         StatusMessage = $"Conversion task enqueued for '{libName}' in Task Queue.";
     }
@@ -588,21 +600,71 @@ public partial class ConvertStudioViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    public void OpenStagingFolder()
+    private bool CanSelectPreStripPatterns() =>
+        !IsScanningCatalog && !string.IsNullOrWhiteSpace(SourcePath) && Directory.Exists(SourcePath);
+
+    [RelayCommand(CanExecute = nameof(CanSelectPreStripPatterns))]
+    public async Task SelectPreStripPatternsAsync()
     {
-        if (!string.IsNullOrEmpty(StagingPath) && Directory.Exists(StagingPath))
+        if (!CanSelectPreStripPatterns()) return;
+
+        IsScanningCatalog = true;
+        string previousStatus = StatusMessage;
+        StatusMessage = "Listing initial archive samples via NKXTool.Core...";
+
+        try
         {
-            try
+            var session = await SampleCatalogService.CreateSessionAsync(SourcePath);
+            var firstBatch = await session.LoadNextBatchAsync(
+                SampleCatalogService.DefaultMaxContainersPerBatch,
+                SampleCatalogService.DefaultMaxSamplesPerBatch);
+
+            if (firstBatch.Entries.Count == 0)
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = StagingPath,
-                    UseShellExecute = true
-                });
+                StatusMessage = "No audio samples (.ncw / .wav) found in source library.";
+                return;
             }
-            catch { }
+
+            string libName = Path.GetFileName(SourcePath.TrimEnd('\\', '/'));
+            if (string.IsNullOrWhiteSpace(libName)) libName = SourcePath;
+
+            var dialog = new KLT.App.Views.SamplePatternBrowserDialog(libName, session, firstBatch, PreStripPatterns)
+            {
+                Owner = Application.Current?.MainWindow
+            };
+            if (dialog.ShowDialog() == true)
+            {
+                PreStripPatterns = dialog.ConfirmedPatterns;
+            }
+            StatusMessage = previousStatus;
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Unable to inspect source samples: {ex.Message}";
+        }
+        finally
+        {
+            IsScanningCatalog = false;
+        }
+    }
+
+    [RelayCommand]
+    public void SelectPausePatterns()
+    {
+        if (_currentPauseContext == null || _currentPauseContext.SampleEntries.Count == 0)
+            return;
+
+        var dialog = new KLT.App.Views.SamplePatternBrowserDialog(
+            _currentPauseContext.LibraryName,
+            _currentPauseContext.SampleEntries,
+            StripPatternInput)
+        {
+            Owner = Application.Current?.MainWindow
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            StripPatternInput = dialog.ConfirmedPatterns;
         }
     }
 

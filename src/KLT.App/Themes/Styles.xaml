@@ -379,21 +379,29 @@
                         <Border x:Name="Bd" Grid.Row="0" CornerRadius="4" Padding="{TemplateBinding Padding}" Margin="1" Background="Transparent">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="24" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <ToggleButton x:Name="Expander" Width="12" Height="12"
+                                <!-- The arrow stays small, but the whole gutter is the click target: the
+                                     toggle stretches over the row height and paints a transparent background
+                                     so a click a few pixels away from the glyph still expands the node. -->
+                                <ToggleButton x:Name="Expander"
+                                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                              Margin="-4,-4,0,-4"
+                                              Focusable="False" IsTabStop="False"
                                               IsChecked="{Binding Path=IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                               ClickMode="Press" Background="Transparent" BorderThickness="0">
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="ToggleButton">
-                                            <Path x:Name="ExpandPath" Data="M3 1l5 5-5 5" Stroke="{StaticResource TextMutedBrush}"
-                                                  StrokeThickness="1.5" Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                  RenderTransformOrigin="0.5,0.5">
-                                                <Path.RenderTransform>
-                                                    <RotateTransform Angle="0"/>
-                                                </Path.RenderTransform>
-                                            </Path>
+                                            <Border Background="{TemplateBinding Background}">
+                                                <Path x:Name="ExpandPath" Data="M3 1l5 5-5 5" Stroke="{StaticResource TextMutedBrush}"
+                                                      StrokeThickness="1.5" Fill="Transparent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      RenderTransformOrigin="0.5,0.5">
+                                                    <Path.RenderTransform>
+                                                        <RotateTransform Angle="0"/>
+                                                    </Path.RenderTransform>
+                                                </Path>
+                                            </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsChecked" Value="True">
                                                     <Setter TargetName="ExpandPath" Property="RenderTransform">
@@ -406,7 +414,7 @@
                                         </ControlTemplate>
                                     </ToggleButton.Template>
                                 </ToggleButton>
-                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
                             </Grid>
                         </Border>
                         <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" Margin="14,0,0,0"/>

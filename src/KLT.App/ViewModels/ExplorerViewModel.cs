@@ -64,6 +64,11 @@ public partial class ExplorerViewModel : ObservableObject
     // The source of the search that is currently debouncing or walking; null when none is.
     private CancellationTokenSource? _searchCts;
 
+    // Dwell tracking for the "Recent folders" list: leaving a folder only counts when the user
+    // actually stayed there long enough, or when an operation was launched from it.
+    private string? _dwellFolder;
+    private DateTime _dwellSinceUtc;
+
     /// <summary>What the grid shows: the filtered folder listing, or the recursive search results.</summary>
     public object DisplayedItems => _showingSearchResults ? SearchResults : FilteredItems;
 
@@ -229,6 +234,12 @@ public partial class ExplorerViewModel : ObservableObject
     {
         try
         {
+            string enteredPath = _explorerService.CurrentLocation.DiskPath;
+
+            // Only a real stay (or an operation, see MarkFolderUsed) makes a folder "recent":
+            // clicking through the tree no longer fills the list one folder per click.
+            RememberPreviousFolderIfUsed(enteredPath);
+
             // Results belong to the folder the user just left.
             CancelRecursiveSearch();
             ClearSearchResults();
@@ -236,39 +247,13 @@ public partial class ExplorerViewModel : ObservableObject
             UpdateNavigationState();
             await LoadItemsAsync();
 
-            var diskPath = _explorerService.CurrentLocation.DiskPath;
-            if (!string.IsNullOrEmpty(diskPath) && (Directory.Exists(diskPath) || File.Exists(diskPath)))
+            if (!string.IsNullOrEmpty(enteredPath) && (Directory.Exists(enteredPath) || File.Exists(enteredPath)))
             {
                 var settings = KLT.App.Themes.ThemeManager.LoadSettings();
-                if (settings.RememberLastFolders)
+                if (settings.RememberLastFolders && settings.LastBrowserFolder != enteredPath)
                 {
-                    bool changed = false;
-
-                    if (settings.LastBrowserFolder != diskPath)
-                    {
-                        settings.LastBrowserFolder = diskPath;
-                        changed = true;
-                    }
-
-                    // Archives and vanished paths are refused by the helper, so only real folders
-                    // end up in the recent list.
-                    var recent = RecentFolders.Add(settings.RecentFolders, diskPath);
-                    bool recentChanged = !RecentFolders.SameAs(settings.RecentFolders, recent);
-                    if (recentChanged)
-                    {
-                        settings.RecentFolders = recent;
-                        changed = true;
-                    }
-
-                    if (changed)
-                    {
-                        KLT.App.Themes.ThemeManager.SaveSettings(settings);
-                    }
-
-                    if (recentChanged)
-                    {
-                        RecentFoldersChanged?.Invoke(recent);
-                    }
+                    settings.LastBrowserFolder = enteredPath;
+                    KLT.App.Themes.ThemeManager.SaveSettings(settings);
                 }
             }
         }
@@ -277,6 +262,57 @@ public partial class ExplorerViewModel : ObservableObject
             // Event handlers run on the dispatcher: an escaping exception would take the app down.
             System.Diagnostics.Trace.WriteLine($"Navigation to '{_explorerService.CurrentLocation.DiskPath}' failed: {ex}");
         }
+    }
+
+    /// <summary>
+    /// Records the folder an operation was started from (the current folder by default), even when
+    /// the user did not stay in it long enough for the dwell rule.
+    /// </summary>
+    public void MarkFolderUsed(string? folderPath = null)
+    {
+        folderPath ??= _explorerService.CurrentLocation.DiskPath;
+        RememberFolder(folderPath);
+    }
+
+    private void RememberPreviousFolderIfUsed(string? enteredPath)
+    {
+        string? previous = _dwellFolder;
+        if (string.Equals(previous, enteredPath, StringComparison.OrdinalIgnoreCase)) return;
+
+        var dwell = DateTime.UtcNow - _dwellSinceUtc;
+        _dwellFolder = enteredPath;
+        _dwellSinceUtc = DateTime.UtcNow;
+
+        if (!string.IsNullOrEmpty(previous) && RecentFolders.ShouldRemember(dwell, operationPerformed: false))
+        {
+            RememberFolder(previous);
+        }
+    }
+
+    private bool RememberFolder(string? folderPath)
+    {
+        // Archives are not folders and the helper already refuses vanished paths.
+        if (string.IsNullOrWhiteSpace(folderPath)) return false;
+        if (NavigationLocation.IsArchiveFilePath(folderPath)) return false;
+
+        var settings = KLT.App.Themes.ThemeManager.LoadSettings();
+        if (!settings.RememberLastFolders) return false;
+
+        var recent = RecentFolders.Add(settings.RecentFolders, folderPath);
+        if (RecentFolders.SameAs(settings.RecentFolders, recent)) return false;
+
+        settings.RecentFolders = recent;
+        try
+        {
+            KLT.App.Themes.ThemeManager.SaveSettings(settings);
+        }
+        catch
+        {
+            // The list still updates for this session; a later save will persist it.
+        }
+
+        RecentFoldersChanged?.Invoke(recent);
+        return true;
     }
 
     public async Task InitializeAsync(string? initialPath = null)

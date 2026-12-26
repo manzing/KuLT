@@ -10,6 +10,19 @@ public static class RecentFolders
     public const int DefaultCapacity = 12;
 
     /// <summary>
+    /// How long a folder must have been open before leaving it counts as a visit worth remembering.
+    /// Clicking through the tree must not flood the list.
+    /// </summary>
+    public static readonly TimeSpan DefaultMinimumDwell = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// A folder is remembered when an operation was started from it, or when the user stayed long
+    /// enough. Kept free of WPF so the rule is unit-tested.
+    /// </summary>
+    public static bool ShouldRemember(TimeSpan dwell, bool operationPerformed)
+        => operationPerformed || dwell >= DefaultMinimumDwell;
+
+    /// <summary>
     /// Pushes <paramref name="path"/> to the front of the list. Archives and folders that do not
     /// exist on disk are ignored, and the result never exceeds <paramref name="capacity"/> entries.
     /// </summary>

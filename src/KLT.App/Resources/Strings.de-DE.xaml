@@ -14,6 +14,7 @@
     <sys:String x:Key="Loc_Nav_QuickAccess">Schnellzugriff</sys:String>
     <sys:String x:Key="Loc_Nav_RecentFolders">Zuletzt verwendete Ordner</sys:String>
     <sys:String x:Key="Loc_Nav_ThisPc">Dieser PC</sys:String>
+    <sys:String x:Key="Loc_Browser_RemoveRecent">Aus den zuletzt verwendeten Ordnern entfernen</sys:String>
 
     <!-- Common Modal / Action Strings -->
     <sys:String x:Key="Loc_Common_BrowseFile">Datei durchsuchen…</sys:String>
@@ -131,6 +132,29 @@
     <sys:String x:Key="Loc_ConvertStudio_SequentialAdvisory">Aufgaben werden strikt nacheinander ausgeführt, um maximale NVMe/SSD-Raten zu gewährleisten.</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Konvertierung starten</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Abbrechen</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_SelectPatternsBtn">Muster wählen</sys:String>
+
+    <!-- Sample Pattern Browser Modal -->
+    <sys:String x:Key="Loc_SampleBrowser_WindowTitle">Ausschlussmuster wählen — KuLT</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_Title">NKX-SAMPLE-KATALOG &amp; MUSTER-EDITOR</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_Sub">In-Memory-Auflistung über NKXTool.Core. Samples filtern, wiederkehrende Token anhaken oder eigene Platzhalter hinzufügen.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_FilterTooltip">Nach Dateiname, Ordner oder Platzhalter filtern (z. B. Surround, *Mic3*, *_RR4*). Kommagetrennte Werte werden unterstützt.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ClearFilter">Filter leeren</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_AddFilterBtn">+ Filter als Muster hinzufügen</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ShowMatchedOnly">Nur Samples anzeigen, die den gewählten Mustern entsprechen</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_FilterHint">Platzhalter: * (beliebig) • ? (1 Zeichen) • kommagetrennt</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_SuggestionsHeader">VORGESCHLAGENE MUSTER</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_CatalogHeader">AUDIO-SAMPLES IM SPEICHER</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_AddSelectedBtn">+ Auswahl hinzufügen</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ColPath">PFAD</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ColContainer">CONTAINER</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_SelectedPatternsLabel">GEWÄHLTE AUSSCHLUSSMUSTER (KOMMAGETRENNT)</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ClearAll">Alle löschen</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_DoubleClickHint">Tipp: Doppelklicken Sie auf eine Zeile, um nach ihrem Namen zu filtern, oder wählen Sie links ein Muster.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ApplyBtn">Muster übernehmen</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_LoadMoreBtn">+ 2 NKX / 5.000 laden</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_LoadAllBtn">Alle laden</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ScopeAdvisory">Vorschau begrenzt, um große Bibliotheken nicht sofort vollständig zu laden. Gewählte Muster gelten bei der Konvertierung dennoch für die gesamte Bibliothek.</sys:String>
 
     <!-- Recursive search -->
     <sys:String x:Key="Loc_Browser_SearchSubfolders">Unterordner einbeziehen</sys:String>

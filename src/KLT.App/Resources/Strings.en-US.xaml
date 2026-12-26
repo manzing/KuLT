@@ -14,6 +14,7 @@
     <sys:String x:Key="Loc_Nav_QuickAccess">Quick Access</sys:String>
     <sys:String x:Key="Loc_Nav_RecentFolders">Recent folders</sys:String>
     <sys:String x:Key="Loc_Nav_ThisPc">This PC</sys:String>
+    <sys:String x:Key="Loc_Browser_RemoveRecent">Remove from recent folders</sys:String>
 
     <!-- Common Modal / Action Strings -->
     <sys:String x:Key="Loc_Common_BrowseFile">Browse File…</sys:String>
@@ -131,6 +132,29 @@
     <sys:String x:Key="Loc_ConvertStudio_SequentialAdvisory">Tasks are executed strictly sequentially to maximize NVMe/SSD transfer rates.</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_StartBtn">Start Conversion</sys:String>
     <sys:String x:Key="Loc_ConvertStudio_CancelBtn">Cancel</sys:String>
+    <sys:String x:Key="Loc_ConvertStudio_SelectPatternsBtn">Select Patterns</sys:String>
+
+    <!-- Sample Pattern Browser Modal -->
+    <sys:String x:Key="Loc_SampleBrowser_WindowTitle">Select Sample Exclusion Patterns — KuLT</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_Title">NKX SAMPLE CATALOG &amp; PATTERN BUILDER</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_Sub">In-memory listing via NKXTool.Core. Filter samples, check recurring tokens, or add custom wildcards to exclude.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_FilterTooltip">Filter by filename, folder, or wildcard (e.g. Surround, *Mic3*, *_RR4*). Comma-separated values are supported.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ClearFilter">Clear Filter</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_AddFilterBtn">+ Add Filter as Pattern</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ShowMatchedOnly">Show only samples matched by selected patterns</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_FilterHint">Wildcards: * (any chars) • ? (single char) • comma-separated</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_SuggestionsHeader">SUGGESTED PATTERNS</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_CatalogHeader">IN-MEMORY AUDIO SAMPLES</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_AddSelectedBtn">+ Add Selected File(s)</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ColPath">PATH</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ColContainer">CONTAINER</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_SelectedPatternsLabel">SELECTED EXCLUSION PATTERNS (COMMA-SEPARATED)</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ClearAll">Clear All</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_DoubleClickHint">Tip: Double-click any sample row to filter by its name, or check suggested tokens on the left.</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ApplyBtn">Apply Patterns</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_LoadMoreBtn">+ Load 2 NKX / 5,000</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_LoadAllBtn">Load All</sys:String>
+    <sys:String x:Key="Loc_SampleBrowser_ScopeAdvisory">Preview limited to avoid loading huge libraries upfront. Selected patterns will still apply to the entire library during conversion.</sys:String>
 
     <!-- Recursive search -->
     <sys:String x:Key="Loc_Browser_SearchSubfolders">Include subfolders</sys:String>

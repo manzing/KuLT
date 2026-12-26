@@ -37,6 +37,25 @@ public sealed class PauseResult
     public static PauseResult Cancel() => new() { Action = PauseAction.Cancel };
 }
 
+public sealed class PauseSampleEntry
+{
+    public required string RelativePath { get; init; }
+    public long SizeBytes { get; init; }
+    public string SourceContainer { get; init; } = string.Empty;
+
+    public string FileName => Path.GetFileName(RelativePath);
+
+    public string FolderPath
+    {
+        get
+        {
+            string normalized = RelativePath.Replace('/', '\\');
+            int idx = normalized.LastIndexOf('\\');
+            return idx > 0 ? normalized[..idx] : string.Empty;
+        }
+    }
+}
+
 public sealed class PauseContext
 {
     public required string LibraryName { get; init; }
@@ -45,6 +64,7 @@ public sealed class PauseContext
 
     public int RemainingAudioCount { get; private set; }
     public IReadOnlyList<string> CurrentAudioFiles { get; private set; } = Array.Empty<string>();
+    public IReadOnlyList<PauseSampleEntry> SampleEntries { get; private set; } = Array.Empty<PauseSampleEntry>();
 
     private readonly HashSet<string> _deletedOrStripped = new(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyCollection<string> DeletedOrStrippedEntries => _deletedOrStripped;
@@ -65,20 +85,43 @@ public sealed class PauseContext
         StagingDirectory = stagingDirectory;
         TotalUnpackedFiles = totalFiles;
         CurrentAudioFiles = audioEntryPaths;
+        SampleEntries = audioEntryPaths
+            .Select(p => new PauseSampleEntry { RelativePath = p })
+            .ToList();
         RemainingAudioCount = audioEntryPaths.Count;
+    }
+
+    [System.Diagnostics.CodeAnalysis.SetsRequiredMembers]
+    public PauseContext(string libraryName, IReadOnlyList<PauseSampleEntry> sampleEntries, int totalFiles, string? stagingDirectory = null)
+    {
+        LibraryName = libraryName;
+        StagingDirectory = stagingDirectory;
+        TotalUnpackedFiles = totalFiles;
+        SampleEntries = sampleEntries;
+        CurrentAudioFiles = sampleEntries.Select(e => e.RelativePath).ToList();
+        RemainingAudioCount = sampleEntries.Count;
     }
 
     public void RefreshCurrentAudioFiles()
     {
         if (!string.IsNullOrEmpty(StagingDirectory) && Directory.Exists(StagingDirectory))
         {
-            CurrentAudioFiles = Directory.GetFiles(StagingDirectory, "*.*", SearchOption.AllDirectories)
+            var files = Directory.GetFiles(StagingDirectory, "*.*", SearchOption.AllDirectories)
                 .Where(f => f.EndsWith(".ncw", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            CurrentAudioFiles = files;
+            SampleEntries = files
+                .Select(f => new PauseSampleEntry
+                {
+                    RelativePath = Path.GetRelativePath(StagingDirectory, f),
+                    SizeBytes = new FileInfo(f).Length
+                })
                 .ToList();
             RemainingAudioCount = CurrentAudioFiles.Count;
         }
         else if (CurrentAudioFiles.Count == 0)
         {
+            SampleEntries = Array.Empty<PauseSampleEntry>();
             RemainingAudioCount = 0;
         }
     }
@@ -167,8 +210,14 @@ public sealed class PauseContext
 
         if (toRemove.Count > 0)
         {
+            var removedSet = toRemove.ToHashSet(StringComparer.OrdinalIgnoreCase);
             var updated = CurrentAudioFiles.Except(toRemove, StringComparer.OrdinalIgnoreCase).ToList();
             CurrentAudioFiles = updated;
+            SampleEntries = SampleEntries
+                .Where(e => !removedSet.Contains(e.RelativePath) &&
+                            (string.IsNullOrEmpty(StagingDirectory) ||
+                             !removedSet.Contains(Path.Combine(StagingDirectory, e.RelativePath))))
+                .ToList();
             RemainingAudioCount = updated.Count;
             foreach (var r in toRemove)
             {

@@ -296,6 +296,19 @@ public class UiWorkflowTests
 
                 var updateDbDlg = new KLT.App.Views.UpdateDatabaseDialog();
                 Assert.NotNull(updateDbDlg);
+
+                var patternDlg = new KLT.App.Views.SamplePatternBrowserDialog(
+                    "TestLibrary",
+                    new List<KLT.Application.Conversion.PauseSampleEntry>
+                    {
+                        new() { RelativePath = @"Samples\Vln_Close.ncw", SizeBytes = 1024, SourceContainer = "Test.nkx" },
+                        new() { RelativePath = @"Samples\Vln_Surround.ncw", SizeBytes = 2048, SourceContainer = "Test.nkx" }
+                    },
+                    "*Surround*");
+                patternDlg.Measure(new System.Windows.Size(960, 660));
+                patternDlg.Arrange(new System.Windows.Rect(0, 0, 960, 660));
+                patternDlg.UpdateLayout();
+                Assert.NotNull(patternDlg);
             }
             catch (Exception ex)
             {
@@ -551,6 +564,44 @@ public class UiWorkflowTests
         {
             ThemeManager.CustomSettingsFilePath = string.Empty;
             if (File.Exists(tempSettings)) File.Delete(tempSettings);
+        }
+    }
+
+    [Fact]
+    public void RecentFoldersTreeIsFlatAndEntriesCanBePinnedAndRemoved()
+    {
+        string tempSettings = Path.Combine(Path.GetTempPath(), $"KuLT_RecentTree_{Guid.NewGuid():N}.json");
+        string folder = Path.Combine(Path.GetTempPath(), $"KuLT_RecentFolder_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        ThemeManager.CustomSettingsFilePath = tempSettings;
+
+        try
+        {
+            ThemeManager.SaveSettings(new AppSettings { RecentFolders = new List<string> { folder } });
+
+            var vm = new MainViewModel();
+
+            var recentGroup = vm.NavigationNodes.First(n => n.IsRecentGroup);
+            var node = Assert.Single(recentGroup.Children);
+            Assert.True(node.IsRecentItem);
+            Assert.False(node.IsExpandableDirectory);
+            Assert.Empty(node.Children);
+
+            vm.PinToQuickAccess(folder);
+            var quickAccess = vm.NavigationNodes.First(n => n.IsQuickAccessGroup);
+            Assert.Single(quickAccess.Children);
+            Assert.Contains(ThemeManager.LoadSettings().QuickAccessPaths!, p =>
+                string.Equals(p, folder, StringComparison.OrdinalIgnoreCase));
+
+            vm.RemoveFromRecentFolders(node);
+            Assert.Empty(recentGroup.Children);
+            Assert.Empty(ThemeManager.LoadSettings().RecentFolders ?? new List<string>());
+        }
+        finally
+        {
+            ThemeManager.CustomSettingsFilePath = string.Empty;
+            if (File.Exists(tempSettings)) File.Delete(tempSettings);
+            try { Directory.Delete(folder, recursive: true); } catch { }
         }
     }
 

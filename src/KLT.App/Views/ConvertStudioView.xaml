@@ -473,9 +473,11 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{DynamicResource Loc_ConvertStudio_PreStripLabel}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBox Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" Text="{Binding PreStripPatterns, UpdateSourceTrigger=PropertyChanged}" ToolTip="{DynamicResource Loc_ConvertStudio_PreStripTooltip}"/>
+                        <TextBox Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" Text="{Binding PreStripPatterns, UpdateSourceTrigger=PropertyChanged}" ToolTip="{DynamicResource Loc_ConvertStudio_PreStripTooltip}" Margin="0,0,8,0"/>
+                        <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_ConvertStudio_SelectPatternsBtn}" Command="{Binding SelectPreStripPatternsCommand}" Background="{StaticResource SurfaceElevatedBrush}"/>
                     </Grid>
 
                     <Separator Background="{StaticResource BorderBrush}" Margin="0,2,0,10" />
@@ -506,7 +508,7 @@
                             </Border>
                             <TextBlock Text="{Binding PauseMessage}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Style="{StaticResource ToolbarButtonStyle}" Content="Open Staging Folder in Explorer" Command="{Binding OpenStagingFolderCommand}"/>
+                        <Button Grid.Column="1" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_ConvertStudio_SelectPatternsBtn}" Command="{Binding SelectPausePatternsCommand}" Background="{StaticResource SurfaceElevatedBrush}"/>
                     </Grid>
 
                     <!-- Pattern Stripping Input with Live Preview -->
