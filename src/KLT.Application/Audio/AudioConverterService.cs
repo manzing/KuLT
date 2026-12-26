@@ -20,8 +20,7 @@ public sealed class AudioConverterService
         string[] probes =
         [
             Path.Combine(baseDir, "Signatures", "signatures.json"),
-            Path.Combine(baseDir, "signatures.json"),
-            @"D:\Docs\GitHub\conNCW-NG\src\ConNCW.Core\Signatures\signatures.json"
+            Path.Combine(baseDir, "signatures.json")
         ];
         foreach (var p in probes)
         {

@@ -22,8 +22,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\KLT.App\KLT.App.csproj" />
     <ProjectReference Include="..\..\src\KLT.Application\KLT.Application.csproj" />
-    <ProjectReference Include="D:\Docs\GitHub\NKXTool\NKXTool.Core\NKXTool.Core.csproj" />
-    <ProjectReference Include="D:\Docs\GitHub\conNCW-NG\src\ConNCW.Core\ConNCW.Core.csproj" />
+    <ProjectReference Include="..\..\deps\NKXTool\NKXTool.Core\NKXTool.Core.csproj" />
+    <ProjectReference Include="..\..\deps\conNCW-NG\src\ConNCW.Core\ConNCW.Core.csproj" />
   </ItemGroup>
 
 </Project>

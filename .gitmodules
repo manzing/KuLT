@@ -1,0 +1,6 @@
+[submodule "deps/NKXTool"]
+	path = deps/NKXTool
+	url = https://github.com/manzing/NKXTool.git
+[submodule "deps/conNCW-NG"]
+	path = deps/conNCW-NG
+	url = https://github.com/manzing/conNCW-NG.git

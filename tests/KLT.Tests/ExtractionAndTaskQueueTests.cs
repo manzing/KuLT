@@ -10,7 +10,8 @@ using Xunit;
 
 public class ExtractionAndTaskQueueTests
 {
-    private const string TestSamplesDir = @"C:\Dev\AI-Workspaces\REA\innkx\Kontakt_files";
+    private static readonly string TestSamplesDir =
+        Environment.GetEnvironmentVariable("KULT_TEST_SAMPLES") ?? string.Empty;
 
     [Fact]
     public async Task TaskQueueExecutesStrictlyOneTaskAtATimeSequentially()
@@ -194,7 +195,7 @@ public class ExtractionAndTaskQueueTests
     [Fact]
     public async Task ExtractArchiveAsync_WithWav16Conversion_ExtractsInParallelInRam()
     {
-        string nkxPath = @"C:\Dev\AI-Workspaces\REA\innkx\Percussion.nkx";
+        string nkxPath = Environment.GetEnvironmentVariable("KULT_TEST_NKX") ?? string.Empty;
         if (!File.Exists(nkxPath)) return;
 
         string tempOut = Path.Combine(Path.GetTempPath(), $"KLT_Wav16_{Guid.NewGuid():N}");

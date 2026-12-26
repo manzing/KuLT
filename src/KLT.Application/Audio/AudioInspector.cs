@@ -14,8 +14,7 @@ public static class AudioInspector
             string[] probes =
             [
                 Path.Combine(baseDir, "signatures.json"),
-                Path.Combine(baseDir, "Signatures", "signatures.json"),
-                @"D:\Docs\GitHub\conNCW-NG\src\ConNCW.Core\Signatures\signatures.json"
+                Path.Combine(baseDir, "Signatures", "signatures.json")
             ];
 
             foreach (var p in probes)

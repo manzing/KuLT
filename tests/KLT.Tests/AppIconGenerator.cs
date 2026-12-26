@@ -159,6 +159,6 @@ public class AppIconGenerator
             if (parent == null) break;
             current = parent.FullName;
         }
-        return @"C:\Dev\AI-Workspaces\KLT";
+        return Directory.GetCurrentDirectory();
     }
 }

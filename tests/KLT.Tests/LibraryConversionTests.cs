@@ -16,7 +16,8 @@ using Xunit;
 
 public class LibraryConversionTests
 {
-    private const string SampleNkxSource = @"C:\Dev\AI-Workspaces\REA\innkx\Percussion.nkx";
+    private static readonly string SampleNkxSource =
+        Environment.GetEnvironmentVariable("KULT_TEST_NKX") ?? string.Empty;
 
     [Fact]
     public void DummyAssetProvider_YieldsAuthenticSilentNcwPlaceholders()

@@ -11,7 +11,8 @@ using Xunit;
 
 public class InspectorTests
 {
-    private const string TestSamplesDir = @"C:\Dev\AI-Workspaces\REA\innkx\Kontakt_files";
+    private static readonly string TestSamplesDir =
+        Environment.GetEnvironmentVariable("KULT_TEST_SAMPLES") ?? string.Empty;
 
     [Fact]
     public void NkiInspectorDetectsVersionInUtf16Header()

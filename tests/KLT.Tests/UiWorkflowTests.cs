@@ -406,8 +406,8 @@ public class UiWorkflowTests
         }
 
         // Test real Kontakt NCW sample if present
-        string realNcw = @"C:\Dev\AI-Workspaces\REA\innkx\Percussion\Samples\Clap_Group_Vel1_RR1.ncw";
-        if (File.Exists(realNcw))
+        string? realNcw = Environment.GetEnvironmentVariable("KULT_TEST_NCW");
+        if (!string.IsNullOrWhiteSpace(realNcw) && File.Exists(realNcw))
         {
             string realWav16 = Path.Combine(Path.GetTempPath(), $"klt_real_16_{Guid.NewGuid():N}.wav");
             try

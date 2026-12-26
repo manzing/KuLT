@@ -51,8 +51,7 @@ public static class NativeSndFile
             string[] probePaths =
             [
                 Path.Combine(baseDir, DllName),
-                Path.Combine(baseDir, "lib", "win-x64", DllName),
-                @"D:\Docs\GitHub\conNCW-NG\lib\win-x64\" + DllName
+                Path.Combine(baseDir, "lib", "win-x64", DllName)
             ];
 
             foreach (var probe in probePaths)

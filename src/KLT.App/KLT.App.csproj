@@ -17,8 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\KLT.Application\KLT.Application.csproj" />
-    <ProjectReference Include="D:\Docs\GitHub\NKXTool\NKXTool.Core\NKXTool.Core.csproj" />
-    <ProjectReference Include="D:\Docs\GitHub\conNCW-NG\src\ConNCW.Core\ConNCW.Core.csproj" />
+    <ProjectReference Include="..\..\deps\NKXTool\NKXTool.Core\NKXTool.Core.csproj" />
+    <ProjectReference Include="..\..\deps\conNCW-NG\src\ConNCW.Core\ConNCW.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,10 +30,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="D:\Docs\GitHub\NKXTool\nklibs.db" Link="nklibs.db" Condition="Exists('D:\Docs\GitHub\NKXTool\nklibs.db')">
+    <None Include="..\..\deps\NKXTool\nklibs.db" Link="nklibs.db" Condition="Exists('..\..\deps\NKXTool\nklibs.db')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Include="C:\Dev\AI-Workspaces\Lite_Converter-YDL_4.0-dev\tools\dummy\*.*" Link="dummy\%(FileName)%(Extension)" Condition="Exists('C:\Dev\AI-Workspaces\Lite_Converter-YDL_4.0-dev\tools\dummy')">
+    <None Include="Resources\dummy\*.*" Link="dummy\%(FileName)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
