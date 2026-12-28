@@ -4,6 +4,19 @@ All notable changes to KuLT are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-28
+
+### Fixed
+
+- The "Apply this pattern to all subsequent NKX archives without prompting" checkbox is now
+  shown directly beneath the Pre-Strip Pattern(s) field in Convert Studio (Modes 2 and 4), so
+  it is visible before starting a conversion and not only inside the interactive pause card.
+- Entering or selecting one or more pre-strip patterns (including via the Sample Pattern
+  Browser) automatically checks the option by default.
+- `LibraryConversionService` now honors `options.ApplyStripToAllNkx` instead of always
+  skipping pauses when a pre-strip pattern is supplied, and `ConvertStudioViewModel` passes
+  the actual checkbox value instead of hard-coding `true`.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added

@@ -469,16 +469,20 @@
                     </Grid>
 
                     <!-- Pre-Strip Pattern Field (Mode 2 / Mode 4) -->
-                    <Grid Margin="0,2,0,10" Visibility="{Binding IsPauseStepVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="{DynamicResource Loc_ConvertStudio_PreStripLabel}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBox Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" Text="{Binding PreStripPatterns, UpdateSourceTrigger=PropertyChanged}" ToolTip="{DynamicResource Loc_ConvertStudio_PreStripTooltip}" Margin="0,0,8,0"/>
-                        <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_ConvertStudio_SelectPatternsBtn}" Command="{Binding SelectPreStripPatternsCommand}" Background="{StaticResource SurfaceElevatedBrush}"/>
-                    </Grid>
+                    <StackPanel Margin="0,2,0,10" Visibility="{Binding IsPauseStepVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{DynamicResource Loc_ConvertStudio_PreStripLabel}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBox Grid.Column="1" Style="{StaticResource ModernSearchTextBoxStyle}" Text="{Binding PreStripPatterns, UpdateSourceTrigger=PropertyChanged}" ToolTip="{DynamicResource Loc_ConvertStudio_PreStripTooltip}" Margin="0,0,8,0"/>
+                            <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_ConvertStudio_SelectPatternsBtn}" Command="{Binding SelectPreStripPatternsCommand}" Background="{StaticResource SurfaceElevatedBrush}"/>
+                        </Grid>
+                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding ApplyStripToAllRemaining}" FontSize="11.5" FontWeight="SemiBold"
+                                  Content="{DynamicResource Loc_ConvertStudio_ApplyToAllRemaining}"/>
+                    </StackPanel>
 
                     <Separator Background="{StaticResource BorderBrush}" Margin="0,2,0,10" />
 

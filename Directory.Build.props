@@ -3,7 +3,7 @@
   <!-- Single source of truth for the release number: change this one line for a new release.
        The SDK derives AssemblyVersion (1.1.0.0) and FileVersion from it. -->
   <PropertyGroup>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <!-- Keep the product version identical between builds: no "+<commit sha>" suffix. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>

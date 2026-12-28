@@ -448,7 +448,7 @@ public partial class ConvertStudioViewModel : ObservableObject
             MergeAllMonoliths = MergeAllMonoliths,
             MergeBaseName = string.IsNullOrWhiteSpace(MergeBaseName) ? "MergedLibrary" : MergeBaseName,
             StripPatterns = !string.IsNullOrWhiteSpace(PreStripPatterns) ? PreStripPatterns : null,
-            ApplyStripToAllNkx = true,
+            ApplyStripToAllNkx = ApplyStripToAllRemaining,
             PauseHandler = HandlePauseAsync
         };
 
@@ -526,6 +526,14 @@ public partial class ConvertStudioViewModel : ObservableObject
         ConversionSourceUsed?.Invoke(SourcePath);
         IsConverting = true;
         StatusMessage = $"Conversion task enqueued for '{libName}' in Task Queue.";
+    }
+
+    partial void OnPreStripPatternsChanged(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            ApplyStripToAllRemaining = true;
+        }
     }
 
     partial void OnStripPatternInputChanged(string value) => UpdateStripPatternPreview();

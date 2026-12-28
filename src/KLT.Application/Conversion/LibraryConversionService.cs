@@ -142,7 +142,7 @@ public sealed class LibraryConversionService
         {
             // Strict 1:1 Monolith mode (Modes 1, 2 without merge, 3, 4)
             string? runningStripPatterns = options.StripPatterns;
-            bool skipFuturePauses = !string.IsNullOrWhiteSpace(runningStripPatterns);
+            bool skipFuturePauses = !string.IsNullOrWhiteSpace(runningStripPatterns) && options.ApplyStripToAllNkx;
 
             for (int i = 0; i < nkxFiles.Count; i++)
             {
