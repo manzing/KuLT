@@ -1,6 +1,6 @@
 # KuLT — Kontakt Ultimate Library Tool
 
-[![Version](https://img.shields.io/badge/version-1.2.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](CHANGELOG.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-orange.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-lightgrey.svg)](#requirements)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4.svg)](https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -29,7 +29,7 @@ Featuring a clean studio interface inspired by the Kontakt hardware design langu
 ### 1. Virtual Container Explorer & Inspector
 - **Native & Container Navigation**: Browse standard file directories as well as the internal structure of monolithic archives (`.nkx`, `.nkr`, `.nicnt`) without prior extraction.
 - **Subfolder Search**: Filter recursively across subfolders with a safety limit indicator and a dedicated location column (archives are never crawled during disk search).
-- **Detailed Inspector Panel**: View instrument patch metadata, required minimum Kontakt version, audio format details, and embedded artwork or wallpapers.
+- **Detailed Inspector Panel & Instrument Analyzer**: View instrument patch metadata, required minimum Kontakt version, audio format details, and embedded artwork or wallpapers. Run an on-demand extended analysis on any `.nki`/`.nkm` to inspect referenced, resolved, and missing samples, total disk footprint, and companion `.nkr`/`.nicnt` counts.
 - **Recent Folders & Quick Access**: Flat recent-folder shortcuts with pin-to-Quick-Access and remove actions.
 - **Keyboard Type-Ahead & Shortcuts**: Jump directly to files/folders by typing their prefix; supports `Alt+Left/Right/Up`, `F5`, `Ctrl+I`, `Ctrl+F`, `Ctrl+E`, and `Ctrl+1..5` workspace switching.
 - **Virtual Drag-Out**: Drag and drop loose files or samples directly out of monolithic archives onto Windows Explorer or your DAW.
@@ -44,6 +44,7 @@ Featuring a clean studio interface inspired by the Kontakt hardware design langu
 - Queue multiple Kontakt libraries for sequential, unattended conversion, preserving disk bandwidth and preventing drive overheating.
 
 ### 4. Dedicated Toolset
+- **NKI Instrument Extractor**: Copy one or more `.nki`/`.nkm` instruments **byte-for-byte without modification** to a new folder (never touching the source library), with two-pass global deduplication across multi-instrument exports. By default, reproduces the exact library directory tree — rebuilding original `.nkx` archives with only the referenced samples, including auxiliary/off-zone references (e.g. convolution/mute IR `.ncw` files) — and systematically includes `.nkr` and `.nicnt` companion files. Also supports live `Create library subfolder` preview, optional dedicated `.nkx` packing, and optional `.wav` → `.ncw` compression (with resave warnings). Available from both **Tools** and the Browser context menu (*Extract instrument...*).
 - **NKX Monolith Unpacker / Repacker**: Extract archives or pack sample folders into monolithic `.nkx` containers (with automatic 1.95 GB volume splitting).
 - **NKR Resource Utility**: Inspect, add, replace, and edit GUI scripts and images inside `.nkr` resource containers.
 - **Audio Converter & Exporter**: Batch transcode between `NCW`, `WAV`, and `FLAC` with 64-bit studio-grade dithering.
