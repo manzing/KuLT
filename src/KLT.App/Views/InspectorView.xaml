@@ -131,6 +131,90 @@
 
                         <TextBlock Text="{Binding Model.Nki.DetectionMethod, StringFormat='Method: {0}'}"
                                    FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"/>
+
+                        <!-- Instrument Analyzer Extended Info -->
+                        <Border Margin="0,12,0,0" Padding="0,10,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                                Visibility="{Binding HasNkiFile, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel>
+                                <Button Style="{StaticResource PrimaryAccentButtonStyle}"
+                                        Command="{Binding AnalyzeInstrumentCommand}"
+                                        Content="{DynamicResource Loc_Inspector_AnalyzeBtn}"
+                                        Padding="12,7" HorizontalAlignment="Stretch"/>
+
+                                <TextBlock Text="{DynamicResource Loc_Inspector_Analyzing}"
+                                           FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0"
+                                           Visibility="{Binding IsAnalyzingNki, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+                                <!-- Success Report -->
+                                <StackPanel Margin="0,10,0,0"
+                                            Visibility="{Binding HasNkiAnalysisSuccess, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="125" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Loc_Inspector_SamplesRef}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding NkiAnalysis.ReferencedSampleCount}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11.5"/>
+                                    </Grid>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="125" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Loc_Inspector_SamplesResolved}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding NkiAnalysis.ResolvedSampleCount}" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" FontSize="11.5"/>
+                                    </Grid>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="125" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Loc_Inspector_SamplesMissing}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding NkiAnalysis.MissingSampleCount}" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" FontSize="11.5"/>
+                                    </Grid>
+                                    <Grid Margin="0,6,0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="125" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Loc_Inspector_InstrumentSize}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding NkiAnalysis.FormattedInstrumentSize}" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11.5"/>
+                                    </Grid>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="125" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Loc_Inspector_SamplesSize}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding NkiAnalysis.FormattedSamplesSize}" FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11.5"/>
+                                    </Grid>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="125" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Loc_Inspector_TotalDiskSize}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11.5" FontWeight="SemiBold"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding NkiAnalysis.FormattedTotalSize}" FontWeight="Bold" Foreground="{DynamicResource AccentHoverBrush}" FontSize="11.5"/>
+                                    </Grid>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="125" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{DynamicResource Loc_Inspector_CompanionFiles}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                                        <TextBlock Grid.Column="1" FontSize="11" Foreground="{StaticResource TextMutedBrush}">
+                                            <Run Text="{Binding NkiAnalysis.NkrCount, Mode=OneWay}"/><Run Text=" .nkr / "/>
+                                            <Run Text="{Binding NkiAnalysis.NicntCount, Mode=OneWay}"/><Run Text=" .nicnt"/>
+                                        </TextBlock>
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- Error Report -->
+                                <TextBlock Text="{Binding NkiAnalysis.ErrorMessage}"
+                                           FontSize="11" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Visibility="{Binding HasNkiAnalysisError, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 

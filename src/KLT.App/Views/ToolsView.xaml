@@ -42,6 +42,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="16" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!-- Tool 1: NKX Unpacker -->
@@ -122,8 +124,27 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Tool 7: Update Key Database (nklibs.db) -->
+                <!-- Tool 7: NKI Instrument Extractor -->
                 <Border Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource InspectorCardStyle}" Margin="0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <Path Data="{StaticResource GeomInstrument}" Stroke="{DynamicResource AccentHoverBrush}" StrokeThickness="1.8" Stretch="Uniform" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{DynamicResource Loc_Tool_NkiExtractor_Title}" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Tool_NkiExtractor_Desc}"
+                                       TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource ToolActionButtonStyle}" Command="{Binding ExtractInstrumentCommand}" Content="{DynamicResource Loc_Tool_NkiExtractor_Btn}" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- Tool 8: Update Key Database (nklibs.db) -->
+                <Border Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource InspectorCardStyle}" Margin="0">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
