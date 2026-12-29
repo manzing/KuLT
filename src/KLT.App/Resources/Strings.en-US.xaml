@@ -402,4 +402,42 @@
     <sys:String x:Key="Loc_Settings_StorageMode_Portable">Storage Mode: Portable (Executable Directory)</sys:String>
     <sys:String x:Key="Loc_Settings_StorageMode_AppData">Storage Mode: Installed (User AppData)</sys:String>
 
+    <!-- NKI Instrument Extractor & Analyzer -->
+    <sys:String x:Key="Loc_Browser_BtnExtractInstrument">Extract instrument...</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_Title">NKI Instrument Extractor</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_Desc">Copy one or more .nki instruments unmodified with their resolved samples, .nkr, and .nicnt files while preserving the exact library directory tree.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_Btn">Open Extractor</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_WindowTitle">NKI Instrument Extractor — KuLT</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_Sub">Export instruments as-is (byte-for-byte copy) along with their resolved samples, .nkr, and .nicnt files to a new destination folder.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_SourceSection">INSTRUMENTS (.NKI / .NKM)</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_AddFiles">Add Files...</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_AddFolder">Add Folder...</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_RemoveSelected">Remove</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_DestSection">DESTINATION FOLDER</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CopyOnlyNote">The source library is never modified. Everything is copied to the destination folder.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_OptionsSection">EXPORT OPTIONS</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CreateSubfolder">Create library subfolder in destination</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_PreserveTree">Reproduce exact library directory tree (recommended)</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_IncludeNkr">Always include .nkr resource files</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_IncludeNicnt">Always include .nicnt library files</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_PackNkx">Pack samples into a dedicated .nkx archive</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_NkxFileName">NKX archive name</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_PackNkxWarning">Warning: packing samples into a new .nkx requires resaving the instrument in Kontakt after resolving dependencies on first load.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CompressNcw">Compress .wav samples to .ncw (existing .ncw kept as-is)</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CompressNcwWarning">Warning: compressing .wav samples to .ncw requires resaving the instrument in Kontakt after resolving dependencies on first load.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CollisionPolicy">File collision policy</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CollisionOverwrite">Overwrite existing</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CollisionSkip">Skip existing</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CollisionRename">Auto-rename</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_StartBtn">Extract Instrument</sys:String>
+    <sys:String x:Key="Loc_Inspector_AnalyzeBtn">Analyze Instrument</sys:String>
+    <sys:String x:Key="Loc_Inspector_Analyzing">Analyzing dependencies...</sys:String>
+    <sys:String x:Key="Loc_Inspector_SamplesRef">Referenced samples</sys:String>
+    <sys:String x:Key="Loc_Inspector_SamplesResolved">Resolved samples</sys:String>
+    <sys:String x:Key="Loc_Inspector_SamplesMissing">Missing samples</sys:String>
+    <sys:String x:Key="Loc_Inspector_InstrumentSize">Instrument size</sys:String>
+    <sys:String x:Key="Loc_Inspector_SamplesSize">Samples size</sys:String>
+    <sys:String x:Key="Loc_Inspector_TotalDiskSize">Total on disk</sys:String>
+    <sys:String x:Key="Loc_Inspector_CompanionFiles">Companion files</sys:String>
+
 </ResourceDictionary>

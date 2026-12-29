@@ -402,4 +402,42 @@
     <sys:String x:Key="Loc_Settings_StorageMode_Portable">Mode de stockage : Portable (Dossier exécutable)</sys:String>
     <sys:String x:Key="Loc_Settings_StorageMode_AppData">Mode de stockage : Installé (AppData utilisateur)</sys:String>
 
+    <!-- NKI Instrument Extractor & Analyzer -->
+    <sys:String x:Key="Loc_Browser_BtnExtractInstrument">Extraire l'instrument...</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_Title">Extracteur d'instruments NKI</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_Desc">Copie un ou plusieurs instruments .nki sans modification avec leurs samples résolus, fichiers .nkr et .nicnt en préservant l'arborescence exacte de la librairie.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_Btn">Ouvrir l'extracteur</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_WindowTitle">Extracteur d'instruments NKI — KuLT</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_Sub">Exporte les instruments tels quels (copie octet pour octet) avec leurs samples résolus, fichiers .nkr et .nicnt vers un nouveau dossier de destination.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_SourceSection">INSTRUMENTS (.NKI / .NKM)</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_AddFiles">Ajouter des fichiers...</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_AddFolder">Ajouter un dossier...</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_RemoveSelected">Retirer</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_DestSection">DOSSIER DE DESTINATION</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CopyOnlyNote">Le dossier d'origine n'est jamais modifié. Toutes les opérations se font par copie vers la destination.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_OptionsSection">OPTIONS D'EXPORT</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CreateSubfolder">Créer le sous-dossier de la librairie dans la destination</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_PreserveTree">Reproduire l'arborescence exacte de la librairie (recommandé)</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_IncludeNkr">Inclure systématiquement les fichiers .nkr</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_IncludeNicnt">Inclure systématiquement les fichiers .nicnt</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_PackNkx">Empaqueter les samples dans un nouveau .nkx dédié</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_NkxFileName">Nom de l'archive NKX</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_PackNkxWarning">Avertissement : le paquetage des samples dans un nouveau .nkx nécessitera le resave de l'instrument dans Kontakt après résolution des dépendances au premier lancement.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CompressNcw">Compresser les samples .wav en .ncw (les .ncw existants sont conservés)</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CompressNcwWarning">Avertissement : la compression des samples .wav en .ncw nécessitera le resave de l'instrument dans Kontakt après résolution des dépendances au premier lancement.</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CollisionPolicy">Politique de collision</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CollisionOverwrite">Écraser</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CollisionSkip">Ignorer</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_CollisionRename">Renommer automatiquement</sys:String>
+    <sys:String x:Key="Loc_Tool_NkiExtractor_StartBtn">Extraire l'instrument</sys:String>
+    <sys:String x:Key="Loc_Inspector_AnalyzeBtn">Analyser l'instrument</sys:String>
+    <sys:String x:Key="Loc_Inspector_Analyzing">Analyse des dépendances...</sys:String>
+    <sys:String x:Key="Loc_Inspector_SamplesRef">Samples référencés</sys:String>
+    <sys:String x:Key="Loc_Inspector_SamplesResolved">Samples résolus</sys:String>
+    <sys:String x:Key="Loc_Inspector_SamplesMissing">Samples manquants</sys:String>
+    <sys:String x:Key="Loc_Inspector_InstrumentSize">Poids instrument</sys:String>
+    <sys:String x:Key="Loc_Inspector_SamplesSize">Poids samples</sys:String>
+    <sys:String x:Key="Loc_Inspector_TotalDiskSize">Total sur le disque</sys:String>
+    <sys:String x:Key="Loc_Inspector_CompanionFiles">Fichiers associés</sys:String>
+
 </ResourceDictionary>

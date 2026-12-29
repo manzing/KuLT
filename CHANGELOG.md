@@ -4,6 +4,23 @@ All notable changes to KuLT are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- **NKI Instrument Extractor** (`Tools` view + `Extract instrument...` context menu in Browser):
+  - Exports one or more `.nki`/`.nkm` instruments **byte-for-byte without modification** to a destination folder (source library is never modified).
+  - Reproduces the exact library directory tree by default, including rebuilding original `.nkx` archives at their exact relative paths with only the referenced samples.
+  - Always includes companion `.nkr` and `.nicnt` files preserving relative paths.
+  - Two-pass global deduplication across multi-`.nki` exports to avoid copying shared samples or companions twice.
+  - Automatic `Create library subfolder` option reflected live in the destination path field.
+  - Optional dedicated `.nkx` packing and `.wav` → `.ncw` compression, both accompanied by clear resave warnings.
+  - Reads the trailing auxiliary filename list (3rd `BFileName` list after metadata) in Kontakt `0x4B` v2 tables to catch off-zone references (e.g. convolution/mute IR `.ncw` files stored inside separate `.nkx` archives).
+  - Fast `O(1)` resolution for direct disk paths and non-audio entries to avoid unnecessary full-library archive scans.
+- **Instrument Analyzer** in the right-hand Inspector panel for `.nki`/`.nkm` files:
+  - Reports referenced, resolved, and missing sample counts, instrument size, samples size, total disk footprint, and `.nkr`/`.nicnt` companion counts.
+- Added full localization parity across all 5 languages (`en-US`, `fr-FR`, `de-DE`, `es-ES`, `it-IT`).
+- Added `NkiExtractorTests` unit test suite.
+
 ## [1.2.1] - 2026-12-28
 
 ### Fixed

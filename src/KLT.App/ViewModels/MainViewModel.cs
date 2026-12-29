@@ -12,6 +12,7 @@ using KLT.App.Views;
 using KLT.Application.Audio;
 using KLT.Application.Explorer;
 using KLT.Application.Extraction;
+using KLT.Application.Nki;
 using KLT.Application.Tasks;
 using NKXTool.Core;
 using NKXTool.Core.Common;
@@ -68,6 +69,7 @@ public partial class MainViewModel : ObservableObject
         ToolsStudio.OnUnpackNkr = () => OpenNkrUtility();
         ToolsStudio.OnCreateNicnt = () => GenerateNicnt();
         ToolsStudio.OnEditNicnt = () => EditNicnt();
+        ToolsStudio.OnExtractInstrument = () => ExtractInstrument();
         ToolsStudio.OnUpdateKeyDatabase = () => UpdateKeyDatabase();
         SettingsVm = new SettingsViewModel();
         TaskQueueVm = new TaskQueueViewModel();
@@ -625,6 +627,80 @@ public partial class MainViewModel : ObservableObject
             Owner = System.Windows.Application.Current?.MainWindow
         };
         dialog.ShowDialog();
+    }
+
+    [RelayCommand]
+    public void ExtractInstrument()
+    {
+        var initialNkis = Explorer.SelectedItems
+            .Where(x => !x.IsDirectory && !string.IsNullOrEmpty(x.FullPath) &&
+                        (x.FullPath.EndsWith(".nki", StringComparison.OrdinalIgnoreCase) ||
+                         x.FullPath.EndsWith(".nkm", StringComparison.OrdinalIgnoreCase)))
+            .Select(x => x.FullPath)
+            .ToList();
+
+        var dialog = new NkiExtractorDialog(initialNkis)
+        {
+            Owner = System.Windows.Application.Current?.MainWindow
+        };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        var instruments = dialog.SelectedInstruments.ToList();
+        var options = dialog.Options;
+        if (instruments.Count == 0)
+            return;
+
+        string title = instruments.Count == 1
+            ? $"Extract instrument {Path.GetFileName(instruments[0])}"
+            : $"Extract {instruments.Count} instruments";
+
+        string srcDesc = instruments.Count == 1
+            ? Path.GetFileName(instruments[0])
+            : $"{instruments.Count} instruments";
+
+        var task = new UserTask(
+            title,
+            "NKI Extraction",
+            srcDesc,
+            options.DestinationFolder,
+            async (prog, ct) =>
+            {
+                var service = new NkiExtractorService();
+                var res = await service.ExportAsync(instruments, options, prog, ct);
+
+                string summary = $"Instruments: {res.InstrumentsCopied}\n" +
+                                 $"Samples: {res.SamplesCopied}" +
+                                 (res.SamplesSkippedDuplicate > 0 ? $" ({res.SamplesSkippedDuplicate} duplicate(s) skipped)" : "") + "\n" +
+                                 $"Companion files: {res.NkrFilesCopied} .nkr, {res.NicntFilesCopied} .nicnt\n" +
+                                 $"Missing samples: {res.MissingSamples.Count}\n" +
+                                 $"Total written: {NkiAnalysisReport.FormatBytes(res.TotalBytesWritten)}";
+
+                if (res.RebuiltNkxCount > 0)
+                    summary += $"\nOriginal NKX rebuilt: {res.RebuiltNkxCount}";
+                if (res.DedicatedNkxCreated > 0)
+                    summary += $"\nDedicated NKX created: {res.DedicatedNkxCreated}";
+                if (res.WavConvertedToNcw > 0)
+                    summary += $"\nWAV compressed to NCW: {res.WavConvertedToNcw}";
+                if (res.Warnings.Count > 0)
+                    summary += "\n\nWarnings:\n- " + string.Join("\n- ", res.Warnings);
+                if (res.Errors.Count > 0)
+                    summary += "\n\nErrors:\n- " + string.Join("\n- ", res.Errors.Take(10));
+
+                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                {
+                    MessageBox.Show(
+                        summary,
+                        "NKI Instrument Extractor",
+                        MessageBoxButton.OK,
+                        res.Errors.Count > 0 ? MessageBoxImage.Error :
+                        res.HasWarnings ? MessageBoxImage.Warning : MessageBoxImage.Information);
+                });
+            });
+
+        TaskQueue.Default.Enqueue(task);
+        StatusText = $"Enqueued NKI extraction task: {title}";
     }
 
     [RelayCommand]

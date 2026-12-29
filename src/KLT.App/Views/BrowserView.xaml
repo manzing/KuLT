@@ -319,6 +319,7 @@
                                 <MenuItem Header="{DynamicResource Loc_Browser_UnpinQuickAccess}" Click="ContextMenu_UnpinFromQuickAccess_Click" />
                                 <Separator Background="{StaticResource BorderBrush}" />
                                 <MenuItem Header="{DynamicResource Loc_Browser_BtnExtract}" Command="{Binding ExtractArchivesCommand}" />
+                                <MenuItem Header="{DynamicResource Loc_Browser_BtnExtractInstrument}" Command="{Binding ExtractInstrumentCommand}" />
                                 <MenuItem Header="{DynamicResource Loc_Browser_BtnConvert}" Command="{Binding OpenConvertStudioCommand}" />
                                 <MenuItem Header="{DynamicResource Loc_Browser_BtnExportAudio}" Command="{Binding ExportAudioCommand}" />
                                 <MenuItem Header="{DynamicResource Loc_Browser_BtnExportFileList}" Command="{Binding ExportFileListCommand}" />

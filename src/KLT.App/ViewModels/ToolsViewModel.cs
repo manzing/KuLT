@@ -15,6 +15,7 @@ public partial class ToolsViewModel : ObservableObject
     public Action? OnUnpackNkr { get; set; }
     public Action? OnCreateNicnt { get; set; }
     public Action? OnEditNicnt { get; set; }
+    public Action? OnExtractInstrument { get; set; }
     public Action? OnUpdateKeyDatabase { get; set; }
 
     [RelayCommand]
@@ -92,6 +93,19 @@ public partial class ToolsViewModel : ObservableObject
         else
         {
             StatusMessage = "NICNT Container & XML Editor launched.";
+        }
+    }
+
+    [RelayCommand]
+    public void ExtractInstrument()
+    {
+        if (OnExtractInstrument != null)
+        {
+            OnExtractInstrument.Invoke();
+        }
+        else
+        {
+            StatusMessage = "NKI Instrument Extractor launched.";
         }
     }
 
