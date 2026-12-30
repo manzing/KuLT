@@ -47,6 +47,7 @@
                             <Button Grid.Column="1" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Common_BrowseFile}" Click="BrowseSourceFile_Click" Margin="0,0,6,0" Background="{DynamicResource SurfaceElevatedBrush}"/>
                             <Button Grid.Column="2" Style="{StaticResource ToolbarButtonStyle}" Content="{DynamicResource Loc_Common_BrowseFolder}" Click="BrowseSourceFolder_Click" Background="{DynamicResource SurfaceElevatedBrush}"/>
                         </Grid>
+                        <TextBlock x:Name="TxtSourceSummary" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="2,6,0,0" Visibility="Collapsed"/>
                     </StackPanel>
                 </Border>
 

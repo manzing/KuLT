@@ -355,6 +355,106 @@ public sealed class AudioConverterService
     }
 
     /// <summary>
+    /// Converts an explicit list of audio files into a target directory using parallel CPU workers.
+    /// </summary>
+    public async Task ConvertFilesAsync(
+        IReadOnlyList<string> sourceFiles,
+        string targetDir,
+        AudioExportFormat targetFormat,
+        int ditherProfile = 6,
+        bool overwrite = true,
+        IProgress<TaskProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var files = sourceFiles
+            .Where(f => !string.IsNullOrWhiteSpace(f) && ExtendedPath.Exists(f))
+            .Select(f => new FileInfo(f))
+            .ToList();
+
+        int total = files.Count;
+        if (total == 0)
+        {
+            progress?.Report(new TaskProgress
+            {
+                ItemsProcessed = 0,
+                TotalItems = 0,
+                Message = "No supported audio files found."
+            });
+            return;
+        }
+
+        int processed = 0;
+        long totalBytes = files.Sum(f => f.Length);
+        long processedBytes = 0;
+
+        int threadCount = Math.Max(2, Math.Min(Environment.ProcessorCount, total));
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = threadCount,
+            CancellationToken = cancellationToken
+        };
+
+        long lastReportTick = 0;
+        void ReportProgress(int p, long b, string currentItem, string message, bool force = false)
+        {
+            if (progress == null) return;
+            long now = Environment.TickCount64;
+            if (force || p == 1 || p == total || (now - Volatile.Read(ref lastReportTick)) > 60)
+            {
+                Volatile.Write(ref lastReportTick, now);
+                progress.Report(new TaskProgress
+                {
+                    ItemsProcessed = p,
+                    TotalItems = total,
+                    BytesProcessed = b,
+                    TotalBytes = totalBytes,
+                    CurrentItemName = currentItem,
+                    Message = message
+                });
+            }
+        }
+
+        await Parallel.ForEachAsync(files, parallelOptions, async (file, ct) =>
+        {
+            ct.ThrowIfCancellationRequested();
+
+            string targetExt = GetTargetExtension(targetFormat, file.Extension);
+            string targetPath = Path.Combine(targetDir, Path.ChangeExtension(file.Name, targetExt));
+
+            if (ExtendedPath.Exists(targetPath) && !overwrite)
+            {
+                int curP = Interlocked.Increment(ref processed);
+                long curB = Interlocked.Add(ref processedBytes, file.Length);
+                ReportProgress(curP, curB, file.Name, $"Skipped: {file.Name}", force: (curP == total));
+                return;
+            }
+
+            try
+            {
+                ConvertAudioFile(file.FullName, targetPath, targetFormat, ditherProfile);
+
+                int curP = Interlocked.Increment(ref processed);
+                long curB = Interlocked.Add(ref processedBytes, file.Length);
+                ReportProgress(curP, curB, file.Name, $"Converted: {file.Name} -> {Path.GetFileName(targetPath)}", force: (curP == total));
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                if (total == 1)
+                {
+                    throw;
+                }
+                int curP = Interlocked.Increment(ref processed);
+                long curB = Interlocked.Add(ref processedBytes, file.Length);
+                ReportProgress(curP, curB, file.Name, $"Warning on {file.Name}: {ex.Message}", force: (curP == total));
+            }
+        });
+    }
+
+    /// <summary>
     /// Recursively or flatly converts all audio files from a directory into a target directory using parallel CPU workers.
     /// </summary>
     public async Task ConvertDirectoryAsync(

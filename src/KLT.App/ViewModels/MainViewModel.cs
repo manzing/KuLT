@@ -348,28 +348,35 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     public void ExportAudio(string? requestedSource = null)
     {
-        string? initialSource = requestedSource;
-        if (string.IsNullOrEmpty(initialSource))
+        List<string> initialSources = [];
+        if (!string.IsNullOrEmpty(requestedSource))
         {
-            var sel = Explorer.SelectedItems.FirstOrDefault();
-            if (sel != null && !string.IsNullOrEmpty(sel.FullPath))
+            initialSources.Add(requestedSource);
+        }
+        else
+        {
+            initialSources = Explorer.SelectedItems
+                .Where(x => !string.IsNullOrEmpty(x.FullPath))
+                .Select(x => x.FullPath)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (initialSources.Count == 0 && !string.IsNullOrEmpty(Explorer.CurrentLocation.DiskPath))
             {
-                initialSource = sel.FullPath;
-            }
-            else if (!string.IsNullOrEmpty(Explorer.CurrentLocation.DiskPath))
-            {
-                initialSource = Explorer.CurrentLocation.DiskPath;
+                initialSources.Add(Explorer.CurrentLocation.DiskPath);
             }
         }
 
-        var dialog = new ExportAudioDialog(initialSource)
+        var dialog = new ExportAudioDialog(initialSources)
         {
             Owner = System.Windows.Application.Current?.MainWindow
         };
 
         if (dialog.ShowDialog() != true) return;
 
-        string src = dialog.SourcePath;
+        var sources = dialog.SourcePaths;
+        if (sources.Count == 0) return;
+
         string dest = dialog.DestinationDirectory;
         var format = dialog.TargetFormat;
         int dither = dialog.DitherProfile;
@@ -385,34 +392,73 @@ public partial class MainViewModel : ObservableObject
             _ => format.ToString()
         };
 
-        string title = File.Exists(src)
-            ? $"Convert {Path.GetFileName(src)} -> {formatLabel}"
-            : $"Convert audio in {Path.GetFileName(src)} -> {formatLabel}";
+        string firstSource = sources[0];
+        string title = sources.Count == 1
+            ? (File.Exists(firstSource)
+                ? $"Convert {Path.GetFileName(firstSource)} -> {formatLabel}"
+                : $"Convert audio in {Path.GetFileName(firstSource)} -> {formatLabel}")
+            : (sources.All(File.Exists)
+                ? $"Convert {sources.Count} audio files -> {formatLabel}"
+                : $"Convert {sources.Count} items -> {formatLabel}");
+
+        string sourceLabel = sources.Count == 1
+            ? Path.GetFileName(firstSource)
+            : $"{sources.Count} items";
 
         var task = new UserTask(
             title,
             "Audio Conversion",
-            Path.GetFileName(src),
+            sourceLabel,
             dest,
             async (prog, ct) =>
             {
                 var service = new AudioConverterService();
-                if (File.Exists(src) && NavigationLocation.IsArchiveFilePath(src))
+                var archiveFiles = new List<string>();
+                var audioFiles = new List<string>();
+                var directories = new List<string>();
+
+                foreach (string src in sources)
                 {
+                    if (File.Exists(src) && NavigationLocation.IsArchiveFilePath(src))
+                    {
+                        archiveFiles.Add(src);
+                    }
+                    else if (File.Exists(src))
+                    {
+                        audioFiles.Add(src);
+                    }
+                    else if (Directory.Exists(src))
+                    {
+                        directories.Add(src);
+                    }
+                }
+
+                if (audioFiles.Count > 0)
+                {
+                    await service.ConvertFilesAsync(audioFiles, dest, format, dither, overwrite, prog, ct);
+                }
+
+                foreach (string archive in archiveFiles)
+                {
+                    ct.ThrowIfCancellationRequested();
                     // A container is not an audio file: export its samples, converted, instead of
                     // copying the whole archive under a .wav/.flac name.
                     var extractionService = new ExtractionService();
-                    var audioEntries = extractionService.GetAudioEntryPaths(src);
+                    var audioEntries = extractionService.GetAudioEntryPaths(archive);
                     if (audioEntries.Count == 0)
                     {
-                        string message = $"'{Path.GetFileName(src)}' contains no audio sample to export.";
+                        string message = $"'{Path.GetFileName(archive)}' contains no audio sample to export.";
                         prog.Report(new TaskProgress { Message = message });
 
-                        throw new InvalidOperationException(
-                            $"{message} Pick an audio file, or an archive that holds samples.");
+                        if (archiveFiles.Count == 1 && audioFiles.Count == 0 && directories.Count == 0)
+                        {
+                            throw new InvalidOperationException(
+                                $"{message} Pick an audio file, or an archive that holds samples.");
+                        }
+                        continue;
                     }
 
-                    await extractionService.ExtractArchiveAsync(src, new ArchiveExtractionOptions
+                    await extractionService.ExtractArchiveAsync(archive, new ArchiveExtractionOptions
                     {
                         DestinationFolder = dest,
                         ExtractEachArchiveToOwnFolder = true,
@@ -422,30 +468,16 @@ public partial class MainViewModel : ObservableObject
                         SelectedInternalEntries = new HashSet<string>(audioEntries, StringComparer.OrdinalIgnoreCase)
                     }, prog, ct);
                 }
-                else if (File.Exists(src))
+
+                foreach (string dir in directories)
                 {
-                    string targetExt = AudioConverterService.GetTargetExtension(format, Path.GetExtension(src));
-                    string targetFile = Path.Combine(dest, Path.ChangeExtension(Path.GetFileName(src), targetExt));
-                    await Task.Run(() =>
-                    {
-                        service.ConvertAudioFile(src, targetFile, format, dither);
-                    }, ct);
-                    prog.Report(new TaskProgress
-                    {
-                        ItemsProcessed = 1,
-                        TotalItems = 1,
-                        CurrentItemName = Path.GetFileName(targetFile),
-                        Message = $"Converted {Path.GetFileName(src)} to {Path.GetFileName(targetFile)}"
-                    });
-                }
-                else if (Directory.Exists(src))
-                {
-                    await service.ConvertDirectoryAsync(src, dest, format, dither, recursive, overwrite, prog, ct);
+                    ct.ThrowIfCancellationRequested();
+                    await service.ConvertDirectoryAsync(dir, dest, format, dither, recursive, overwrite, prog, ct);
                 }
             });
 
         TaskQueue.Default.Enqueue(task);
-        Explorer.MarkFolderUsed(Directory.Exists(src) ? src : Path.GetDirectoryName(src));
+        Explorer.MarkFolderUsed(Directory.Exists(firstSource) ? firstSource : Path.GetDirectoryName(firstSource));
         StatusText = $"Enqueued audio conversion: {title}";
     }
 

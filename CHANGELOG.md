@@ -4,6 +4,14 @@ All notable changes to KuLT are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-30
+
+### Fixed
+- **Multi-file Audio Export**:
+  - Exporting multiple selected `.ncw`/`.wav` files from the Browser (toolbar or context menu `Export Audio...`) now processes all selected items instead of only the first one.
+  - Enabled multi-file selection (`Multiselect = true`) in the `Export Audio` dialog file picker, with a source count summary displayed when multiple items are selected.
+  - Added `AudioConverterService.ConvertFilesAsync` for parallel batch conversion of explicit file lists while honoring the overwrite option and reporting progress.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added
